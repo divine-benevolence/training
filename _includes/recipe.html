@@ -1,0 +1,14 @@
+{%- comment -%} A recipe card. Usage: {% include recipe.html id="gpt2-124m" %}. Data: _data/recipes.yml. {%- endcomment -%}
+{%- assign r = site.data.recipes | where: "id", include.id | first -%}
+{%- if r -%}
+<section class="recipe {{ r.k }}" id="r-{{ r.id }}" aria-label="Recipe: {{ r.name }}">
+<div class="rc-head"><span class="rc-k">recipe · {{ r.kind }} · {{ r.status }}</span><b>{{ r.name }}</b><span>{{ r.model }} — {{ r.hw }}</span></div>
+<dl class="rc-hp">{% for p in r.hp %}<div><dt>{{ p[0] }}</dt><dd>{{ p[1] }}</dd></div>{% endfor %}</dl>
+{%- if r.notes %}
+<div class="rc-notes"><ul>{% for n in r.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>
+{%- endif %}
+<div class="rc-foot"><span>Source: <a href="{{ r.url }}" rel="noopener">{{ r.src }}</a></span>{% if include.nolink == nil %}<a href="{{ '/runbook.html' | relative_url }}#r-{{ r.id }}">in the Runbook →</a>{% endif %}</div>
+</section>
+{%- else -%}
+<p class="callout pitfall">Missing recipe id: {{ include.id }}</p>
+{%- endif -%}

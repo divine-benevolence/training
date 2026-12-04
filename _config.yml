@@ -1,0 +1,110 @@
+title: "Training 101 — The Runbook"
+short_title: "Training 101"
+description: "How neural networks are actually trained, from one GPU to thousands: the training loop, optimizers and schedules, a CNN end to end, mixed precision, memory and speed, every form of multi-GPU parallelism, the full LLM lifecycle (pre-training, mid-training, SFT, PEFT, preference optimization, RL for reasoning, distillation), and training for deployment — QAT, QAD, FP8/FP4 and sparse training. Interactive labs, step-through algorithms, run code and a recipe book. Edition of December 2026."
+baseurl: "/training"
+url: "https://divine-benevolence.github.io"
+updated: "December 2026"
+edition: "December 2026"
+repo: "https://github.com/divine-benevolence/training"
+
+markdown: kramdown
+highlighter: rouge
+
+kramdown:
+  input: GFM
+  hard_wrap: false
+  syntax_highlighter: rouge
+  syntax_highlighter_opts:
+    css_class: "highlight"
+    span:
+      line_numbers: false
+    block:
+      line_numbers: false
+
+plugins:
+  - jekyll-relative-links
+  - jekyll-readme-index
+
+readme_index:
+  enabled: true
+  with_frontmatter: true
+
+relative_links:
+  enabled: true
+  collections: false
+
+include:
+  - README.md
+
+exclude:
+  - tools/
+  - Gemfile
+  - Gemfile.lock
+  - vendor/
+  - .github/
+  - PROMPT.md
+  - node_modules/
+  - LICENSE
+
+# Navigation. Entries with url "" are part headers. `n` is the step number shown in the run log;
+# `ch: true` marks a chapter (tracked for reading progress and drawn on the course curve).
+navigation:
+  - { title: "Home", url: "/", n: "~" }
+  - { title: "0 · Orientation", url: "" }
+  - { title: "The Whole Run on One Page", url: "/00_the_whole_run", n: "00", ch: true }
+  - { title: "I · The Training Loop", url: "" }
+  - { title: "Anatomy of a Training Step", url: "/01_anatomy_of_a_training_step", n: "01", ch: true }
+  - { title: "Backpropagation & Autograd", url: "/02_backpropagation_and_autograd", n: "02", ch: true }
+  - { title: "Loss Functions", url: "/03_loss_functions", n: "03", ch: true }
+  - { title: "Optimizers", url: "/04_optimizers", n: "04", ch: true }
+  - { title: "Learning-Rate Schedules", url: "/05_learning_rate_schedules", n: "05", ch: true }
+  - { title: "Initialization & Normalization", url: "/06_initialization_and_normalization", n: "06", ch: true }
+  - { title: "Regularization & Generalization", url: "/07_regularization", n: "07", ch: true }
+  - { title: "Batch Size & Gradient Noise", url: "/08_batch_size_and_gradient_noise", n: "08", ch: true }
+  - { title: "II · One GPU", url: "" }
+  - { title: "Training a CNN, End to End", url: "/09_cnn_end_to_end", n: "09", ch: true }
+  - { title: "The Input Pipeline", url: "/10_input_pipeline", n: "10", ch: true }
+  - { title: "Mixed Precision Training", url: "/11_mixed_precision", n: "11", ch: true }
+  - { title: "Memory: Where the Bytes Go", url: "/12_memory", n: "12", ch: true }
+  - { title: "Speed: Profiling, Compiling, MFU", url: "/13_speed_and_profiling", n: "13", ch: true }
+  - { title: "Debugging a Training Run", url: "/14_debugging_training", n: "14", ch: true }
+  - { title: "III · Many GPUs", url: "" }
+  - { title: "Collective Communication", url: "/15_collective_communication", n: "15", ch: true }
+  - { title: "Data Parallelism & DDP", url: "/16_data_parallelism", n: "16", ch: true }
+  - { title: "ZeRO & FSDP", url: "/17_zero_and_fsdp", n: "17", ch: true }
+  - { title: "Tensor, Sequence & Context Parallelism", url: "/18_tensor_sequence_context_parallelism", n: "18", ch: true }
+  - { title: "Pipeline Parallelism", url: "/19_pipeline_parallelism", n: "19", ch: true }
+  - { title: "Expert Parallelism & MoE Training", url: "/20_expert_parallelism_and_moe", n: "20", ch: true }
+  - { title: "Composing N-D Parallelism", url: "/21_composing_parallelism", n: "21", ch: true }
+  - { title: "Checkpointing & Fault Tolerance", url: "/22_checkpointing_and_fault_tolerance", n: "22", ch: true }
+  - { title: "IV · Training LLMs", url: "" }
+  - { title: "The LLM Training Lifecycle", url: "/23_llm_training_lifecycle", n: "23", ch: true }
+  - { title: "Pre-Training at Scale", url: "/24_pretraining_at_scale", n: "24", ch: true }
+  - { title: "Scaling Laws & Compute Planning", url: "/25_scaling_laws_and_compute", n: "25", ch: true }
+  - { title: "Mid-Training & Long Context", url: "/26_mid_training_and_long_context", n: "26", ch: true }
+  - { title: "Supervised Fine-Tuning", url: "/27_supervised_fine_tuning", n: "27", ch: true }
+  - { title: "Parameter-Efficient Fine-Tuning", url: "/28_peft", n: "28", ch: true }
+  - { title: "Preference Optimization", url: "/29_preference_optimization", n: "29", ch: true }
+  - { title: "RL for Reasoning", url: "/30_rl_for_reasoning", n: "30", ch: true }
+  - { title: "Distillation for LLMs", url: "/31_distillation_for_llms", n: "31", ch: true }
+  - { title: "V · Training for Deployment", url: "" }
+  - { title: "Quantization-Aware Training", url: "/32_quantization_aware_training", n: "32", ch: true }
+  - { title: "Quantization-Aware Distillation", url: "/33_quantization_aware_distillation", n: "33", ch: true }
+  - { title: "Low-Precision Training: FP8 & FP4", url: "/34_low_precision_training", n: "34", ch: true }
+  - { title: "Sparsity- & Pruning-Aware Training", url: "/35_sparsity_and_pruning_aware_training", n: "35", ch: true }
+  - { title: "VI · Practice & Beyond", url: "" }
+  - { title: "Hyperparameters, µP & Reproducibility", url: "/36_hyperparameters_and_reproducibility", n: "36", ch: true }
+  - { title: "Frameworks & the Training Stack", url: "/37_frameworks_and_the_stack", n: "37", ch: true }
+  - { title: "Beyond Supervised Learning", url: "/38_beyond_supervised", n: "38", ch: true }
+  - { title: "The Frontier & What Comes Next", url: "/39_frontier", n: "39", ch: true }
+  - { title: "Instruments", url: "" }
+  - { title: "The Runbook (recipes)", url: "/runbook", n: "R" }
+  - { title: "Technique Index", url: "/techniques", n: "T" }
+  - { title: "The Lab Bench", url: "/labs", n: "L" }
+  - { title: "Glossary", url: "/glossary", n: "G" }
+
+defaults:
+  - scope:
+      path: ""
+    values:
+      layout: "default"

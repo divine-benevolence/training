@@ -1,0 +1,443 @@
+# The training techniques in this book. One record per technique; rendered by _includes/tech.html
+# ({% include tech.html id="adamw" %}, anchor #t-<id>), by techniques.md (the Index) and by
+# assets/data/techniques.json for agents.
+# Fields: id, name, sym (≤3 chars), fam (_data/families.yml), ch (chapter page), year,
+#   what  — one sentence on the mechanism
+#   when  — when to reach for it
+#   cost  — what it costs (memory, compute, communication, engineering)
+#   scale — "any" | "1 GPU" | "1 node" | "multi-node"
+#   mat   — 1 research · 2 emerging · 3 production
+#   tools — where it is implemented
+#   ref / url — primary source
+
+# ---------------------------------------------------------------- Part I — the loop
+- { id: autograd, name: "Reverse-mode autodiff", sym: "∂", fam: loop, ch: 02_backpropagation_and_autograd, year: 1970, mat: 3, scale: any,
+    what: "Records the forward computation as a graph and replays it backwards, so one backward pass costs about two forwards and yields the gradient for every parameter.",
+    when: "Always — it is how every framework computes gradients.", cost: "Saves activations for the backward pass; that memory is the reason checkpointing exists.",
+    tools: ["torch.autograd", "jax.grad"], ref: "Linnainmaa 1970; Rumelhart, Hinton & Williams 1986", url: "https://www.nature.com/articles/323533a0" }
+- { id: label-smoothing, name: "Label smoothing", sym: "LS", fam: reg, ch: 03_loss_functions, year: 2016, mat: 3, scale: any,
+    what: "Replaces the one-hot target with (1 − ε) on the true class and ε/K spread over all classes.",
+    when: "Image classification (ε = 0.1 is the usual default); rarely helps LLM pre-training.", cost: "Free; hurts calibration-sensitive uses such as distillation teachers.",
+    tools: ["nn.CrossEntropyLoss(label_smoothing=)"], ref: "Szegedy et al., 2016 (arXiv:1512.00567)", url: "https://arxiv.org/abs/1512.00567" }
+- { id: focal-loss, name: "Focal loss", sym: "FL", fam: loop, ch: 03_loss_functions, year: 2017, mat: 3, scale: any,
+    what: "Multiplies cross-entropy by (1 − p_t)^γ so well-classified examples contribute little and rare hard ones dominate.",
+    when: "Extreme class imbalance — dense detection, segmentation of small objects.", cost: "One extra hyperparameter (γ ≈ 2); can slow convergence on balanced data.",
+    tools: ["torchvision.ops.sigmoid_focal_loss"], ref: "Lin et al., 2017 (arXiv:1708.02002)", url: "https://arxiv.org/abs/1708.02002" }
+- { id: z-loss, name: "Logit z-loss", sym: "Z", fam: stab, ch: 03_loss_functions, year: 2022, mat: 3, scale: any,
+    what: "Adds 10⁻⁴·log²Z (Z the softmax normaliser) to the loss so output logits cannot drift to huge magnitudes.",
+    when: "Large-model pre-training in BF16, where logit growth causes divergence; also used on MoE routers.", cost: "Negligible compute; one coefficient.",
+    tools: ["PaLM, OLMo, Megatron-Core"], ref: "Chowdhery et al., 2022 (arXiv:2204.02311)", url: "https://arxiv.org/abs/2204.02311" }
+- { id: infonce, name: "InfoNCE / contrastive loss", sym: "NCE", fam: ssl, ch: 03_loss_functions, year: 2018, mat: 3, scale: any,
+    what: "Cross-entropy over a batch of candidates: pull each anchor towards its positive and away from every other item in the batch.",
+    when: "Self-supervised vision (SimCLR), image–text models (CLIP), retrieval embeddings.", cost: "Quality grows with the number of negatives, so it wants big batches (or a gathered batch across GPUs).",
+    tools: ["open_clip", "sentence-transformers"], ref: "van den Oord et al., 2018 (arXiv:1807.03748)", url: "https://arxiv.org/abs/1807.03748" }
+- { id: sgd-momentum, name: "SGD with momentum", sym: "SGD", fam: loop, ch: 04_optimizers, year: 1964, mat: 3, scale: any,
+    what: "Accumulates an exponential average of past gradients (β ≈ 0.9) and steps along it, damping oscillation across ravines.",
+    when: "CNNs on ImageNet-style data, where it still generalises as well as or better than Adam.", cost: "One state tensor per parameter (4 bytes in FP32).",
+    tools: ["torch.optim.SGD(momentum=0.9, nesterov=True)"], ref: "Polyak 1964; Sutskever et al., 2013", url: "https://proceedings.mlr.press/v28/sutskever13.html" }
+- { id: adam, name: "Adam", sym: "Ad", fam: loop, ch: 04_optimizers, year: 2014, mat: 3, scale: any,
+    what: "Per-parameter step sizes from running estimates of the gradient's first and second moments, with bias correction.",
+    when: "Transformers and most non-CNN models; the default first try.", cost: "Two FP32 states per parameter (8 bytes) — with master weights, 16 bytes per parameter before activations.",
+    tools: ["torch.optim.Adam(fused=True)"], ref: "Kingma & Ba, 2014 (arXiv:1412.6980)", url: "https://arxiv.org/abs/1412.6980" }
+- { id: adamw, name: "AdamW (decoupled weight decay)", sym: "AdW", fam: loop, ch: 04_optimizers, year: 2017, mat: 3, scale: any,
+    what: "Applies weight decay directly to the weights instead of adding it to the gradient, so decay is not rescaled by Adam's denominator.",
+    when: "Default optimizer for transformers; β = (0.9, 0.95), wd 0.1 for LLM pre-training.", cost: "Same as Adam.",
+    tools: ["torch.optim.AdamW"], ref: "Loshchilov & Hutter, 2017 (arXiv:1711.05101)", url: "https://arxiv.org/abs/1711.05101" }
+- { id: lion, name: "Lion", sym: "Li", fam: loop, ch: 04_optimizers, year: 2023, mat: 2, scale: any,
+    what: "Steps by the sign of an interpolated momentum, so every coordinate moves by exactly ±lr; found by program search.",
+    when: "Memory-constrained training (one state instead of two); needs a 3–10× smaller lr and larger weight decay than AdamW.", cost: "One state per parameter.",
+    tools: ["lion-pytorch", "optax.lion"], ref: "Chen et al., 2023 (arXiv:2302.06675)", url: "https://arxiv.org/abs/2302.06675" }
+- { id: adafactor, name: "Adafactor", sym: "Af", fam: loop, ch: 04_optimizers, year: 2018, mat: 3, scale: any,
+    what: "Stores the second moment of a matrix as a row vector and a column vector (rank-1 factorisation) instead of a full matrix.",
+    when: "Very large models on memory-tight hardware (T5 was trained with it; PaLM used an unfactored variant).", cost: "Sub-linear optimizer memory; slightly less stable than Adam without update clipping.",
+    tools: ["transformers.Adafactor", "optax.adafactor"], ref: "Shazeer & Stern, 2018 (arXiv:1804.04235)", url: "https://arxiv.org/abs/1804.04235" }
+- { id: lamb, name: "LARS / LAMB", sym: "LB", fam: loop, ch: 04_optimizers, year: 2019, mat: 2, scale: multi-node,
+    what: "Rescales each layer's update by the ratio of weight norm to update norm (trust ratio), keeping very large batches stable.",
+    when: "Batch sizes of 32K+ (BERT in 76 minutes; ResNet-50 at 32K with LARS).", cost: "One norm per layer per step.",
+    tools: ["apex FusedLAMB", "timm"], ref: "You et al., 2017/2019 (arXiv:1708.03888, 1904.00962)", url: "https://arxiv.org/abs/1904.00962" }
+- { id: shampoo, name: "Shampoo / SOAP", sym: "Sh", fam: loop, ch: 04_optimizers, year: 2018, mat: 2, scale: multi-node,
+    what: "Preconditions each weight matrix with Kronecker factors of its gradient covariance; SOAP runs Adam in Shampoo's eigenbasis.",
+    when: "When optimizer quality matters more than per-step cost; won the AlgoPerf training-speed benchmark (Distributed Shampoo).", cost: "Matrix roots every few steps; distributed implementations needed at scale.",
+    tools: ["distributed_shampoo (Meta)", "SOAP reference code"], ref: "Gupta et al., 2018 (arXiv:1802.09568); Vyas et al., 2024 (arXiv:2409.11321)", url: "https://arxiv.org/abs/2409.11321" }
+- { id: muon, name: "Muon", sym: "Mu", fam: loop, ch: 04_optimizers, year: 2024, mat: 2, scale: any,
+    what: "Momentum SGD whose update for each 2-D weight is orthogonalised by five Newton–Schulz iterations, so every singular direction moves equally.",
+    when: "Hidden matrices of transformers (embeddings, head and norms stay on AdamW); used at trillion-parameter scale by Kimi K2.", cost: "One state; ~5 small matmuls per weight per step; sharded variants needed for FSDP.",
+    tools: ["torch.optim.Muon", "Moonlight", "Megatron-Core emerging optimizers"], ref: "Jordan et al., 2024; Liu et al., 2025 (arXiv:2502.16982)", url: "https://arxiv.org/abs/2502.16982" }
+- { id: schedule-free, name: "Schedule-free optimization", sym: "SF", fam: sched, ch: 04_optimizers, year: 2024, mat: 2, scale: any,
+    what: "Replaces the learning-rate decay with an online average of iterates, so the run needs no stopping time decided in advance.",
+    when: "When you do not know how long you will train; won the AlgoPerf self-tuning track.", cost: "One extra copy of the weights; eval must use the averaged weights.",
+    tools: ["schedulefree (Meta)"], ref: "Defazio et al., 2024 (arXiv:2405.15682)", url: "https://arxiv.org/abs/2405.15682" }
+- { id: grad-clip, name: "Gradient-norm clipping", sym: "GC", fam: stab, ch: 04_optimizers, year: 2013, mat: 3, scale: any,
+    what: "If the global gradient norm exceeds a threshold (usually 1.0), scale the whole gradient down to that norm.",
+    when: "Every transformer run; RNNs; anything with rare huge gradients.", cost: "One all-reduce of a scalar under sharding; hides problems if it fires constantly.",
+    tools: ["torch.nn.utils.clip_grad_norm_"], ref: "Pascanu et al., 2013 (arXiv:1211.5063)", url: "https://arxiv.org/abs/1211.5063" }
+- { id: warmup, name: "Learning-rate warmup", sym: "Wu", fam: sched, ch: 05_learning_rate_schedules, year: 2017, mat: 3, scale: any,
+    what: "Ramps the learning rate linearly from ~0 to its peak over the first steps, while Adam's second-moment estimates and the network's scales settle.",
+    when: "Always with Adam(W) and with large batches; 1–5 % of steps, or a few thousand steps for LLMs.", cost: "Free.",
+    tools: ["LinearLR", "get_cosine_schedule_with_warmup"], ref: "Goyal et al., 2017 (arXiv:1706.02677)", url: "https://arxiv.org/abs/1706.02677" }
+- { id: cosine, name: "Cosine decay", sym: "Cos", fam: sched, ch: 05_learning_rate_schedules, year: 2016, mat: 3, scale: any,
+    what: "Decays the learning rate along half a cosine from peak to a floor (often 10 % of peak) at a fixed final step.",
+    when: "The default when the training length is fixed in advance.", cost: "Commits you to a horizon: stopping early leaves a high learning rate.",
+    tools: ["CosineAnnealingLR"], ref: "Loshchilov & Hutter, 2016 (arXiv:1608.03983)", url: "https://arxiv.org/abs/1608.03983" }
+- { id: wsd, name: "Warmup–stable–decay (WSD)", sym: "WSD", fam: sched, ch: 05_learning_rate_schedules, year: 2024, mat: 3, scale: any,
+    what: "Holds a constant learning rate after warmup and decays only in a short final phase (10–20 %), often with a 1−√ shape.",
+    when: "LLM pre-training where you want checkpoints that can be cooled down at any point, or to continue training later.", cost: "Free; the decay phase is where the loss drops — budget for it.",
+    tools: ["Megatron-Core WSD", "torchtitan"], ref: "Hu et al., 2024 (arXiv:2404.06395); Hägele et al., 2024 (arXiv:2405.18392)", url: "https://arxiv.org/abs/2405.18392" }
+- { id: onecycle, name: "One-cycle policy", sym: "1C", fam: sched, ch: 05_learning_rate_schedules, year: 2018, mat: 3, scale: 1 GPU,
+    what: "Rises from lr/25 to a high peak over the first 30 % of training and anneals far below the start, with momentum moving inversely.",
+    when: "Short CNN runs on one GPU (the fast.ai and CIFAR speed-run default).", cost: "Free; needs a sensible peak (find it with an LR range test).",
+    tools: ["torch.optim.lr_scheduler.OneCycleLR"], ref: "Smith & Topin, 2018 (arXiv:1708.07120)", url: "https://arxiv.org/abs/1708.07120" }
+- { id: lr-range-test, name: "LR range test", sym: "LRT", fam: sched, ch: 05_learning_rate_schedules, year: 2015, mat: 3, scale: 1 GPU,
+    what: "Trains for a few hundred steps while raising the learning rate exponentially and records where the loss falls fastest and where it blows up.",
+    when: "Picking a peak learning rate for a new model or dataset in minutes.", cost: "A few hundred steps.",
+    tools: ["torch-lr-finder", "Lightning Tuner.lr_find"], ref: "Smith, 2015 (arXiv:1506.01186)", url: "https://arxiv.org/abs/1506.01186" }
+- { id: kaiming-init, name: "Variance-preserving init (Xavier / Kaiming)", sym: "Ki", fam: stab, ch: 06_initialization_and_normalization, year: 2015, mat: 3, scale: any,
+    what: "Draws weights with variance 1/fan_in (×2 for ReLU) so activations keep their scale from layer to layer.",
+    when: "Every network trained from scratch; framework defaults already approximate it.", cost: "Free.",
+    tools: ["nn.init.kaiming_normal_", "nn.init.xavier_uniform_"], ref: "Glorot & Bengio, 2010; He et al., 2015 (arXiv:1502.01852)", url: "https://arxiv.org/abs/1502.01852" }
+- { id: batchnorm, name: "Batch normalization", sym: "BN", fam: stab, ch: 06_initialization_and_normalization, year: 2015, mat: 3, scale: any,
+    what: "Normalises each channel with the mini-batch mean and variance during training and running averages at inference.",
+    when: "CNNs; it permits high learning rates and acts as a regulariser.", cost: "Couples examples in a batch: small per-GPU batches need SyncBatchNorm; train/eval mismatch is a classic bug.",
+    tools: ["nn.BatchNorm2d", "nn.SyncBatchNorm"], ref: "Ioffe & Szegedy, 2015 (arXiv:1502.03167)", url: "https://arxiv.org/abs/1502.03167" }
+- { id: rmsnorm, name: "LayerNorm / RMSNorm", sym: "RMS", fam: stab, ch: 06_initialization_and_normalization, year: 2019, mat: 3, scale: any,
+    what: "Normalises each token's features independently of the batch; RMSNorm drops the mean subtraction and the bias.",
+    when: "Transformers (RMSNorm in nearly every 2024–26 LLM).", cost: "Cheap; fuse it into neighbouring kernels.",
+    tools: ["nn.RMSNorm", "Liger / Apex fused norms"], ref: "Ba et al., 2016 (arXiv:1607.06450); Zhang & Sennrich, 2019 (arXiv:1910.07467)", url: "https://arxiv.org/abs/1910.07467" }
+- { id: prenorm, name: "Pre-norm residual blocks", sym: "Pre", fam: stab, ch: 06_initialization_and_normalization, year: 2020, mat: 3, scale: any,
+    what: "Puts the normalisation inside the residual branch (x + f(norm(x))) so the identity path stays clean and gradients reach every layer.",
+    when: "Deep transformers — it trains without the careful warmup post-norm needs.", cost: "Free; hidden-state norm grows with depth (some models add a final norm or sandwich norm).",
+    tools: ["every modern LLM codebase"], ref: "Xiong et al., 2020 (arXiv:2002.04745)", url: "https://arxiv.org/abs/2002.04745" }
+- { id: qk-norm, name: "QK-norm", sym: "QK", fam: stab, ch: 06_initialization_and_normalization, year: 2023, mat: 3, scale: any,
+    what: "Normalises queries and keys per head before the dot product so attention logits cannot grow without bound.",
+    when: "Large-scale or high-learning-rate training where attention-logit growth causes loss spikes.", cost: "Two small norms per layer.",
+    tools: ["OLMo 2", "Qwen3", "Gemma 3"], ref: "Dehghani et al., 2023 (arXiv:2302.05442); Wortsman et al., 2023 (arXiv:2309.14322)", url: "https://arxiv.org/abs/2309.14322" }
+- { id: weight-decay, name: "Weight decay", sym: "WD", fam: reg, ch: 07_regularization, year: 1992, mat: 3, scale: any,
+    what: "Shrinks every weight towards zero each step; in normalised networks it mainly controls the effective learning rate.",
+    when: "Always; typical values: 5e-4 (SGD, CNNs), 0.05 (AdamW, ViT), 0.1 (AdamW, LLMs). Exclude norms and biases.", cost: "Free.",
+    tools: ["optimizer param groups"], ref: "Krogh & Hertz, 1992; Loshchilov & Hutter, 2017", url: "https://arxiv.org/abs/1711.05101" }
+- { id: dropout, name: "Dropout / stochastic depth", sym: "Dr", fam: reg, ch: 07_regularization, year: 2014, mat: 3, scale: any,
+    what: "Zeroes random activations (dropout) or whole residual branches (drop-path) during training.",
+    when: "Small-data or many-epoch training (ViTs on ImageNet use drop-path 0.1); off for single-epoch LLM pre-training.", cost: "Slows convergence; RNG state must be handled for activation recomputation.",
+    tools: ["nn.Dropout", "timm DropPath"], ref: "Srivastava et al., 2014; Huang et al., 2016 (arXiv:1603.09382)", url: "https://jmlr.org/papers/v15/srivastava14a.html" }
+- { id: mixup, name: "Mixup / CutMix", sym: "Mx", fam: reg, ch: 07_regularization, year: 2018, mat: 3, scale: any,
+    what: "Trains on convex combinations (Mixup) or pasted patches (CutMix) of two images with correspondingly mixed labels.",
+    when: "Long image-classification schedules (DeiT recipe: Mixup 0.8 + CutMix 1.0).", cost: "Needs more epochs to pay off.",
+    tools: ["torchvision.transforms.v2.MixUp / CutMix", "timm"], ref: "Zhang et al., 2017 (arXiv:1710.09412); Yun et al., 2019 (arXiv:1905.04899)", url: "https://arxiv.org/abs/1905.04899" }
+- { id: randaugment, name: "RandAugment / TrivialAugment", sym: "RA", fam: data, ch: 07_regularization, year: 2019, mat: 3, scale: any,
+    what: "Applies N random image operations of magnitude M per sample, replacing learned augmentation policies with two knobs (or none).",
+    when: "Image classification beyond a few dozen epochs.", cost: "CPU decode/augment time — often the real bottleneck (Chapter 10).",
+    tools: ["torchvision.transforms.v2.RandAugment", "TrivialAugmentWide"], ref: "Cubuk et al., 2019 (arXiv:1909.13719)", url: "https://arxiv.org/abs/1909.13719" }
+- { id: ema, name: "Weight EMA / SWA", sym: "EMA", fam: reg, ch: 07_regularization, year: 2018, mat: 3, scale: any,
+    what: "Keeps an exponential (or uniform) moving average of the weights and evaluates with the average instead of the last iterate.",
+    when: "Diffusion models, self-supervised teachers, ViTs, and any noisy end-of-training.", cost: "One extra copy of the weights.",
+    tools: ["torch.optim.swa_utils.AveragedModel", "timm ModelEmaV3"], ref: "Izmailov et al., 2018 (arXiv:1803.05407)", url: "https://arxiv.org/abs/1803.05407" }
+- { id: linear-scaling, name: "Linear scaling rule", sym: "LSR", fam: sched, ch: 08_batch_size_and_gradient_noise, year: 2017, mat: 3, scale: multi-node,
+    what: "When the batch grows k×, multiply the SGD learning rate by k (with warmup); for Adam, √k is the closer rule.",
+    when: "Moving a recipe to more GPUs without retuning, up to the critical batch size.", cost: "Breaks past the critical batch; check the loss curve, not the rule.",
+    tools: ["—"], ref: "Goyal et al., 2017 (arXiv:1706.02677)", url: "https://arxiv.org/abs/1706.02677" }
+- { id: critical-batch, name: "Critical batch size (gradient noise scale)", sym: "Bc", fam: sched, ch: 08_batch_size_and_gradient_noise, year: 2018, mat: 2, scale: any,
+    what: "Estimates the batch size beyond which more data per step stops reducing the number of steps, from the ratio of gradient variance to squared mean.",
+    when: "Choosing the global batch for a large run; it grows as the loss falls, which justifies batch-size warmup.", cost: "Two gradient-norm measurements at different batch sizes.",
+    tools: ["custom (a dozen lines)"], ref: "McCandlish et al., 2018 (arXiv:1812.06162)", url: "https://arxiv.org/abs/1812.06162" }
+
+# ---------------------------------------------------------------- Part II — one GPU
+- { id: channels-last, name: "Channels-last memory format", sym: "NHWC", fam: mem, ch: 09_cnn_end_to_end, year: 2020, mat: 3, scale: 1 GPU,
+    what: "Stores image tensors as N·H·W·C so tensor-core convolution kernels read contiguous channels without transposes.",
+    when: "Every CNN on tensor-core GPUs under mixed precision.", cost: "One .to(memory_format=torch.channels_last) on model and inputs.",
+    tools: ["torch.channels_last"], ref: "PyTorch channels-last tutorial", url: "https://docs.pytorch.org/tutorials/intermediate/memory_format_tutorial.html" }
+- { id: progressive-resize, name: "Progressive resizing", sym: "PR", fam: data, ch: 09_cnn_end_to_end, year: 2018, mat: 3, scale: any,
+    what: "Trains early epochs at low image resolution and raises it towards the end (often with test-time resolution above train).",
+    when: "ImageNet-scale CNN/ViT training on a budget (fast.ai DAWNBench, FFCV ResNet recipes, EfficientNetV2).", cost: "Schedule bookkeeping; BN statistics shift when resolution changes.",
+    tools: ["FFCV", "timm"], ref: "Touvron et al., 2019 (arXiv:1906.06423); Tan & Le, 2021 (arXiv:2104.00298)", url: "https://arxiv.org/abs/2104.00298" }
+- { id: async-loading, name: "Asynchronous data loading", sym: "DL", fam: data, ch: 10_input_pipeline, year: 2017, mat: 3, scale: any,
+    what: "Decodes and augments batches in worker processes, pins host memory and copies to the GPU non-blocking while the previous step runs.",
+    when: "Always; the GPU should never wait on the loader.", cost: "CPU cores and host RAM (num_workers × prefetch_factor batches).",
+    tools: ["DataLoader(num_workers, pin_memory, persistent_workers)"], ref: "PyTorch data docs", url: "https://docs.pytorch.org/docs/stable/data.html" }
+- { id: streaming-shards, name: "Sharded streaming datasets", sym: "WDS", fam: data, ch: 10_input_pipeline, year: 2020, mat: 3, scale: multi-node,
+    what: "Packs samples into large tar or binary shards read sequentially from object storage, shuffled with a buffer instead of random access.",
+    when: "Datasets bigger than local disk; many nodes reading at once.", cost: "Shuffle quality is limited by buffer size; resumption needs per-shard state.",
+    tools: ["WebDataset", "MosaicML Streaming", "Ray Data"], ref: "WebDataset", url: "https://github.com/webdataset/webdataset" }
+- { id: gpu-decode, name: "GPU-side decode & augmentation", sym: "DALI", fam: data, ch: 10_input_pipeline, year: 2018, mat: 3, scale: 1 node,
+    what: "Moves JPEG decoding and augmentation onto the GPU (nvJPEG) or into pre-processed, memory-mapped formats.",
+    when: "When CPU decode cannot feed fast GPUs — common for ImageNet on 8×H100 nodes.", cost: "GPU memory and SMs; a separate pipeline API.",
+    tools: ["NVIDIA DALI", "FFCV", "torchvision.io.decode_jpeg(device='cuda')"], ref: "Leclerc et al., 2023 (arXiv:2306.12517)", url: "https://arxiv.org/abs/2306.12517" }
+- { id: fp16-amp, name: "FP16 mixed precision + loss scaling", sym: "F16", fam: prec, ch: 11_mixed_precision, year: 2017, mat: 3, scale: any,
+    what: "Runs matmuls in FP16 with FP32 master weights, multiplying the loss by a scale so small gradients do not underflow FP16's range.",
+    when: "GPUs without BF16 (V100, T4) or FP16-only inference targets.", cost: "Dynamic loss scaler skips steps on overflow; some ops must stay FP32.",
+    tools: ["torch.autocast(dtype=float16)", "torch.amp.GradScaler"], ref: "Micikevicius et al., 2017 (arXiv:1710.03740)", url: "https://arxiv.org/abs/1710.03740" }
+- { id: bf16-mixed, name: "BF16 mixed precision", sym: "B16", fam: prec, ch: 11_mixed_precision, year: 2019, mat: 3, scale: any,
+    what: "Runs matmuls in BF16, which has FP32's exponent range, so no loss scaling is needed; weights and optimizer state stay FP32.",
+    when: "The default on A100 and later, TPUs and MI300.", cost: "7 mantissa bits: accumulate in FP32 and keep reductions and the optimizer in FP32.",
+    tools: ["torch.autocast(dtype=bfloat16)", "FSDP MixedPrecisionPolicy"], ref: "Kalamkar et al., 2019 (arXiv:1905.12322)", url: "https://arxiv.org/abs/1905.12322" }
+- { id: tf32, name: "TF32 matmuls", sym: "T32", fam: prec, ch: 11_mixed_precision, year: 2020, mat: 3, scale: any,
+    what: "Lets FP32 matmuls run on tensor cores with a 10-bit mantissa — a one-line speed-up for code that never adopted autocast.",
+    when: "FP32 training on Ampere+ when you cannot use BF16.", cost: "Slightly lower precision than FP32.",
+    tools: ["torch.backends.cuda.matmul.fp32_precision = 'tf32'"], ref: "NVIDIA A100 whitepaper", url: "https://docs.pytorch.org/docs/stable/notes/cuda.html" }
+- { id: act-ckpt, name: "Activation checkpointing", sym: "AC", fam: mem, ch: 12_memory, year: 2016, mat: 3, scale: any,
+    what: "Keeps only some activations in the forward pass and recomputes the rest during backward, trading compute for memory.",
+    when: "Whenever activations, not weights, are what does not fit — long sequences, big micro-batches.", cost: "Full checkpointing adds ~one extra forward (≈ 33 % more compute); selective recompute costs far less.",
+    tools: ["torch.utils.checkpoint", "FSDP/torchtitan AC wrappers", "Megatron --recompute-granularity"], ref: "Chen et al., 2016 (arXiv:1604.06174); Korthikanti et al., 2022 (arXiv:2205.05198)", url: "https://arxiv.org/abs/2205.05198" }
+- { id: grad-accum, name: "Gradient accumulation", sym: "GA", fam: mem, ch: 12_memory, year: 2017, mat: 3, scale: any,
+    what: "Runs several micro-batches forward and backward, summing gradients, before one optimizer step — a large batch in small memory.",
+    when: "The target batch does not fit; or to keep the global batch fixed when GPU count changes.", cost: "No memory cost; normalise the loss by the total token count, not per micro-batch.",
+    tools: ["DDP no_sync()", "accelerate gradient_accumulation_steps"], ref: "Ott et al., 2018 (arXiv:1806.00187)", url: "https://arxiv.org/abs/1806.00187" }
+- { id: optim-8bit, name: "8-bit / low-memory optimizers", sym: "8b", fam: mem, ch: 12_memory, year: 2021, mat: 3, scale: any,
+    what: "Stores Adam's moments block-wise quantised to 8 bits (dequantised on the fly), cutting optimizer memory by ~75 %.",
+    when: "Fine-tuning on a single GPU; memory-bound full fine-tunes.", cost: "Small accuracy risk; embeddings are often kept in 32-bit.",
+    tools: ["bitsandbytes AdamW8bit", "torchao AdamW8bit / AdamW4bit"], ref: "Dettmers et al., 2021 (arXiv:2110.02861)", url: "https://arxiv.org/abs/2110.02861" }
+- { id: cpu-offload, name: "CPU / NVMe offload", sym: "Off", fam: mem, ch: 12_memory, year: 2021, mat: 3, scale: any,
+    what: "Keeps optimizer states (and optionally weights) in host RAM or NVMe and streams them to the GPU when needed.",
+    when: "Fine-tuning models far larger than GPU memory on few GPUs.", cost: "PCIe bandwidth: steps get much slower unless the CPU-side optimizer overlaps.",
+    tools: ["DeepSpeed ZeRO-Offload / ZeRO-Infinity", "FSDP CPUOffloadPolicy"], ref: "Ren et al., 2021 (arXiv:2101.06840)", url: "https://arxiv.org/abs/2101.06840" }
+- { id: fused-ce, name: "Chunked / fused cross-entropy", sym: "CCE", fam: mem, ch: 12_memory, year: 2024, mat: 2, scale: any,
+    what: "Computes the vocabulary projection and the loss in chunks without materialising the full logits tensor.",
+    when: "Large vocabularies (128K–256K) with long sequences, where logits dominate activation memory.", cost: "A custom kernel; slightly more compute.",
+    tools: ["Liger Kernel", "Cut Cross-Entropy (Apple)"], ref: "Wijmans et al., 2024 (arXiv:2411.09009)", url: "https://arxiv.org/abs/2411.09009" }
+- { id: torch-compile, name: "Graph compilation (torch.compile)", sym: "tc", fam: mem, ch: 13_speed_and_profiling, year: 2023, mat: 3, scale: any,
+    what: "Captures the Python model into a graph and generates fused Triton kernels, removing launch overhead and memory round-trips.",
+    when: "Almost always after correctness is settled; compile per block (regional compilation) for big models.", cost: "Compile time, recompilation on shape changes, occasional graph breaks to debug.",
+    tools: ["torch.compile", "jax.jit / XLA"], ref: "Ansel et al., 2024 (PyTorch 2, ASPLOS)", url: "https://pytorch.org/assets/pytorch2-2.pdf" }
+- { id: flash-attn, name: "FlashAttention", sym: "FA", fam: mem, ch: 13_speed_and_profiling, year: 2022, mat: 3, scale: any,
+    what: "Computes exact attention in SRAM-sized tiles with an online softmax, never writing the s×s score matrix to memory.",
+    when: "Every transformer; removes the quadratic activation term and is several times faster at long sequence lengths.", cost: "None in practice (SDPA dispatches to it).",
+    tools: ["F.scaled_dot_product_attention", "flash-attn", "cuDNN attention"], ref: "Dao et al., 2022 (arXiv:2205.14135); Dao 2023 (arXiv:2307.08691)", url: "https://arxiv.org/abs/2307.08691" }
+- { id: cuda-graphs, name: "CUDA graphs", sym: "CG", fam: mem, ch: 13_speed_and_profiling, year: 2019, mat: 3, scale: any,
+    what: "Records a sequence of kernel launches once and replays it with a single launch, removing CPU launch overhead.",
+    when: "Small models or small per-GPU batches where the CPU cannot keep up.", cost: "Static shapes and addresses; memory reserved for the graph pool.",
+    tools: ["torch.compile(mode='reduce-overhead')", "torch.cuda.CUDAGraph"], ref: "PyTorch CUDA graphs docs", url: "https://docs.pytorch.org/docs/stable/notes/cuda.html#cuda-graphs" }
+- { id: overfit-batch, name: "Overfit one batch", sym: "1B", fam: ops, ch: 14_debugging_training, year: 2019, mat: 3, scale: any,
+    what: "Trains repeatedly on a single small batch: a correct pipeline drives the loss to ~0 within a few hundred steps.",
+    when: "First check on every new model, loss or data pipeline.", cost: "Minutes.",
+    tools: ["—"], ref: "Karpathy, 'A Recipe for Training Neural Networks', 2019", url: "https://karpathy.github.io/2019/04/25/recipe/" }
+- { id: spike-recovery, name: "Loss-spike recovery", sym: "Spk", fam: ops, ch: 14_debugging_training, year: 2022, mat: 3, scale: multi-node,
+    what: "On a spike, roll back to a checkpoint before it and skip the offending data batches (or lower the learning rate), then continue.",
+    when: "Large pre-training runs; PaLM, OPT and BLOOM logbooks all describe it.", cost: "Lost steps; frequent checkpoints.",
+    tools: ["run-specific tooling"], ref: "Chowdhery et al., 2022 (arXiv:2204.02311); Zhang et al., 2022 (OPT logbook)", url: "https://arxiv.org/abs/2204.02311" }
+
+# ---------------------------------------------------------------- Part III — many GPUs
+- { id: ring-allreduce, name: "Ring all-reduce", sym: "AR", fam: par, ch: 15_collective_communication, year: 2017, mat: 3, scale: multi-node,
+    what: "Reduce-scatter then all-gather around a ring: each rank sends 2(n−1)/n of the buffer, independent of n — bandwidth-optimal.",
+    when: "Large gradient buffers; NCCL picks ring or tree automatically.", cost: "Latency grows with 2(n−1) steps — trees win for small messages at large n.",
+    tools: ["NCCL", "RCCL", "Gloo"], ref: "Patarasuk & Yuan, 2009; Baidu ring all-reduce 2017", url: "https://docs.nvidia.com/deeplearning/nccl/user-guide/docs/usage/collectives.html" }
+- { id: ddp, name: "Distributed Data Parallel", sym: "DDP", fam: par, ch: 16_data_parallelism, year: 2020, mat: 3, scale: multi-node,
+    what: "A full model replica per GPU; gradients are all-reduced in buckets during backward so communication overlaps computation.",
+    when: "The model, its gradients and optimizer state fit on one GPU.", cost: "Full replica memory per GPU; gradient all-reduce every step.",
+    tools: ["torch.nn.parallel.DistributedDataParallel", "torchrun"], ref: "Li et al., 2020 (arXiv:2006.15704)", url: "https://arxiv.org/abs/2006.15704" }
+- { id: zero12, name: "ZeRO-1 / ZeRO-2", sym: "Z12", fam: par, ch: 17_zero_and_fsdp, year: 2019, mat: 3, scale: multi-node,
+    what: "Shards optimizer states (stage 1) and gradients (stage 2) across data-parallel ranks; weights stay replicated.",
+    when: "Adam state is what does not fit; communication stays at DDP's volume.", cost: "Reduce-scatter + all-gather instead of all-reduce — same bytes.",
+    tools: ["DeepSpeed", "Megatron distributed optimizer"], ref: "Rajbhandari et al., 2019 (arXiv:1910.02054)", url: "https://arxiv.org/abs/1910.02054" }
+- { id: fsdp, name: "ZeRO-3 / FSDP", sym: "FSDP", fam: par, ch: 17_zero_and_fsdp, year: 2021, mat: 3, scale: multi-node,
+    what: "Shards weights, gradients and optimizer states; each layer's weights are all-gathered just in time and freed after use.",
+    when: "The default way to train models that do not fit on one GPU, up to ~70 B on a few hundred GPUs.", cost: "1.5× DDP's communication; needs prefetching to overlap.",
+    tools: ["torch.distributed.fsdp.fully_shard (FSDP2)", "DeepSpeed ZeRO-3"], ref: "Zhao et al., 2023 (arXiv:2304.11277)", url: "https://arxiv.org/abs/2304.11277" }
+- { id: hsdp, name: "Hybrid sharding (HSDP / ZeRO++)", sym: "HS", fam: par, ch: 17_zero_and_fsdp, year: 2023, mat: 3, scale: multi-node,
+    what: "Shards within a node (fast NVLink) and replicates across nodes, so the per-layer all-gathers never cross the slow network.",
+    when: "Hundreds to thousands of GPUs where cross-node all-gathers dominate.", cost: "More memory than full sharding (one model copy per node group).",
+    tools: ["fully_shard with a 2-D DeviceMesh", "DeepSpeed ZeRO++ hpZ"], ref: "Wang et al., 2023 (arXiv:2306.10209)", url: "https://arxiv.org/abs/2306.10209" }
+- { id: tensor-parallel, name: "Tensor parallelism (Megatron)", sym: "TP", fam: par, ch: 18_tensor_sequence_context_parallelism, year: 2019, mat: 3, scale: 1 node,
+    what: "Splits each layer's matrices across GPUs — column-parallel then row-parallel — with one all-reduce per block in each direction.",
+    when: "A single layer, or the per-GPU activations, are too big; keep TP inside an NVLink domain (≤ 8, or 72 on NVL72).", cost: "Two all-reduces per transformer block forward and two backward, on the critical path.",
+    tools: ["Megatron-Core", "torch.distributed.tensor.parallel"], ref: "Shoeybi et al., 2019 (arXiv:1909.08053)", url: "https://arxiv.org/abs/1909.08053" }
+- { id: seq-parallel, name: "Sequence parallelism", sym: "SP", fam: par, ch: 18_tensor_sequence_context_parallelism, year: 2022, mat: 3, scale: 1 node,
+    what: "Shards the norm and dropout regions along the sequence within the TP group, turning all-reduces into reduce-scatter + all-gather.",
+    when: "Always with TP — it removes the activation memory TP leaves replicated at no extra communication.", cost: "Free relative to TP.",
+    tools: ["Megatron-Core --sequence-parallel", "SequenceParallel in torch TP"], ref: "Korthikanti et al., 2022 (arXiv:2205.05198)", url: "https://arxiv.org/abs/2205.05198" }
+- { id: context-parallel, name: "Context parallelism (ring / Ulysses)", sym: "CP", fam: par, ch: 18_tensor_sequence_context_parallelism, year: 2023, mat: 3, scale: multi-node,
+    what: "Splits a long sequence across GPUs; ring attention rotates K/V blocks around the ring, Ulysses re-shards heads with all-to-all.",
+    when: "Sequences of 32K–1M tokens whose activations exceed one GPU even with checkpointing.", cost: "K/V traffic per layer; causal load balancing needs zig-zag chunking.",
+    tools: ["torch context_parallel", "Megatron-Core CP", "DeepSpeed Ulysses"], ref: "Liu et al., 2023 (arXiv:2310.01889); Jacobs et al., 2023 (arXiv:2309.14509)", url: "https://arxiv.org/abs/2310.01889" }
+- { id: pp-1f1b, name: "Pipeline parallelism (GPipe → 1F1B)", sym: "PP", fam: par, ch: 19_pipeline_parallelism, year: 2019, mat: 3, scale: multi-node,
+    what: "Places consecutive layers on different GPUs and streams micro-batches through; 1F1B caps in-flight activations at the stage count.",
+    when: "Models too deep for one node; PP traffic is small point-to-point sends, so it tolerates slow links.", cost: "Pipeline bubble (p−1)/(m+p−1); load balancing of stages.",
+    tools: ["torch.distributed.pipelining", "Megatron-Core", "DeepSpeed"], ref: "Huang et al., 2018 (arXiv:1811.06965); Narayanan et al., 2021 (arXiv:2104.04473)", url: "https://arxiv.org/abs/2104.04473" }
+- { id: interleaved-pp, name: "Interleaved 1F1B", sym: "iPP", fam: par, ch: 19_pipeline_parallelism, year: 2021, mat: 3, scale: multi-node,
+    what: "Gives each GPU several non-adjacent model chunks (virtual stages), shrinking the bubble by the number of chunks v.",
+    when: "Large p with few micro-batches.", cost: "v× more point-to-point messages; micro-batch count must be a multiple of p.",
+    tools: ["Megatron-Core --num-layers-per-virtual-pipeline-stage", "ScheduleInterleaved1F1B"], ref: "Narayanan et al., 2021 (arXiv:2104.04473)", url: "https://arxiv.org/abs/2104.04473" }
+- { id: zero-bubble, name: "Zero-bubble pipelines / DualPipe", sym: "ZB", fam: par, ch: 19_pipeline_parallelism, year: 2024, mat: 2, scale: multi-node,
+    what: "Splits backward into input-gradient (B) and weight-gradient (W) passes and schedules W into the bubbles; DualPipe also overlaps EP all-to-all.",
+    when: "Large MoE runs where the bubble and all-to-all both matter.", cost: "Scheduling complexity; DualPipe keeps two copies of some parameters.",
+    tools: ["ScheduleZBVZeroBubble (torch)", "DeepSeek DualPipe / DualPipeV"], ref: "Qi et al., 2023 (arXiv:2401.10241); DeepSeek-AI, 2024 (arXiv:2412.19437)", url: "https://arxiv.org/abs/2401.10241" }
+- { id: expert-parallel, name: "Expert parallelism", sym: "EP", fam: par, ch: 20_expert_parallelism_and_moe, year: 2020, mat: 3, scale: multi-node,
+    what: "Places different experts of an MoE layer on different GPUs and routes tokens to them with all-to-all dispatch and combine.",
+    when: "Every large MoE (DeepSeek-V3 used EP64 across nodes).", cost: "Two all-to-alls per MoE layer forward and two backward; load imbalance stalls everyone.",
+    tools: ["DeepEP", "Megatron-Core MoE", "torchtitan EP"], ref: "Lepikhin et al., 2020 (arXiv:2006.16668)", url: "https://arxiv.org/abs/2006.16668" }
+- { id: load-balance, name: "MoE load balancing (aux loss / bias)", sym: "LB", fam: par, ch: 20_expert_parallelism_and_moe, year: 2021, mat: 3, scale: any,
+    what: "Keeps tokens spread across experts — with an auxiliary loss on routing fractions, or (aux-loss-free) a per-expert bias nudged after each step.",
+    when: "Every MoE run; collapse to a few experts wastes capacity and stalls EP.", cost: "Aux losses fight the LM loss; bias updates need a speed hyperparameter.",
+    tools: ["Megatron-Core moe-router-load-balancing-type", "DeepSeek-V3 bias update"], ref: "Fedus et al., 2021 (arXiv:2101.03961); Wang et al., 2024 (arXiv:2408.15664)", url: "https://arxiv.org/abs/2408.15664" }
+- { id: device-mesh, name: "N-D device mesh", sym: "Mesh", fam: par, ch: 21_composing_parallelism, year: 2023, mat: 3, scale: multi-node,
+    what: "Arranges GPUs as a named n-D grid (e.g. dp × pp × cp × tp) so each parallelism uses its own process groups on the right links.",
+    when: "Any run that combines two or more parallelisms.", cost: "Getting the axis order right: fastest-varying axis (TP) inside the node.",
+    tools: ["torch.distributed.device_mesh.init_device_mesh", "JAX Mesh / shard_map"], ref: "TorchTitan, Liang et al., 2024 (arXiv:2410.06511)", url: "https://arxiv.org/abs/2410.06511" }
+- { id: dcp, name: "Distributed checkpointing", sym: "DCP", fam: ops, ch: 22_checkpointing_and_fault_tolerance, year: 2023, mat: 3, scale: multi-node,
+    what: "Every rank writes its own shards in parallel with a global metadata file, and checkpoints can be reloaded under a different parallel layout.",
+    when: "Any sharded run; required to change GPU count between restarts.", cost: "Storage bandwidth; asynchronous saving needs pinned host buffers.",
+    tools: ["torch.distributed.checkpoint (async_save)", "Megatron dist-ckpt", "Orbax"], ref: "PyTorch DCP docs", url: "https://docs.pytorch.org/docs/stable/distributed.checkpoint.html" }
+- { id: elastic, name: "Elastic & fault-tolerant training", sym: "FT", fam: ops, ch: 22_checkpointing_and_fault_tolerance, year: 2020, mat: 3, scale: multi-node,
+    what: "Detects failed or hung ranks (heartbeats, NCCL timeouts), restarts the job from the last checkpoint, optionally with fewer nodes.",
+    when: "Any run of more than a few hundred GPUs for more than a day — Llama 3 saw 419 unexpected interruptions in 54 days.", cost: "Spare nodes, fast checkpoints, deterministic data resumption.",
+    tools: ["torchrun --max-restarts", "TorchFT", "NVIDIA Resiliency Extension"], ref: "Meta, 2024 (arXiv:2407.21783)", url: "https://arxiv.org/abs/2407.21783" }
+
+# ---------------------------------------------------------------- Part IV — LLMs
+- { id: seq-packing, name: "Sequence packing + document masking", sym: "Pk", fam: llm, ch: 24_pretraining_at_scale, year: 2022, mat: 3, scale: any,
+    what: "Concatenates documents into full-length sequences with no padding, and masks attention so tokens never attend across document boundaries.",
+    when: "Pre-training and SFT; padding otherwise wastes 20–50 % of compute.", cost: "Variable-length attention kernels (cu_seqlens / FlexAttention block masks).",
+    tools: ["flash_attn_varlen_func", "FlexAttention", "TRL packing=True"], ref: "Krell et al., 2021 (arXiv:2107.02027); Llama 3 (arXiv:2407.21783)", url: "https://arxiv.org/abs/2107.02027" }
+- { id: mtp, name: "Multi-token prediction", sym: "MTP", fam: llm, ch: 24_pretraining_at_scale, year: 2024, mat: 2, scale: any,
+    what: "Adds heads (or sequential modules) that predict tokens 2…k ahead, densifying the training signal; the heads double as speculative drafters.",
+    when: "Large pre-training runs (DeepSeek-V3, several 2025–26 models).", cost: "Extra head compute and memory; the loss weight needs tuning.",
+    tools: ["Megatron-Core MTP"], ref: "Gloeckle et al., 2024 (arXiv:2404.19737); DeepSeek-AI, 2024", url: "https://arxiv.org/abs/2404.19737" }
+- { id: chinchilla, name: "Compute-optimal scaling (Chinchilla)", sym: "Ch", fam: llm, ch: 25_scaling_laws_and_compute, year: 2022, mat: 3, scale: any,
+    what: "Fits loss as E + A/N^α + B/D^β; under C ≈ 6ND the optimum grows N and D roughly equally (~20 tokens per parameter).",
+    when: "Planning the size and token budget of a pre-training run; then over-train deliberately if inference cost matters.", cost: "A sweep of small runs to fit your own constants.",
+    tools: ["—"], ref: "Hoffmann et al., 2022 (arXiv:2203.15556)", url: "https://arxiv.org/abs/2203.15556" }
+- { id: mup, name: "µP (maximal update parametrization)", sym: "µP", fam: sched, ch: 36_hyperparameters_and_reproducibility, year: 2022, mat: 2, scale: any,
+    what: "Scales initialisation, per-layer learning rates and output multipliers with width so the best hyperparameters transfer from small to large models.",
+    when: "Tuning on a small proxy and launching one big run without re-tuning.", cost: "Model surgery; must be applied consistently (and checked with coordinate checks).",
+    tools: ["mup (Microsoft)", "nanoGPT-mup", "Megatron/µP forks"], ref: "Yang et al., 2022 (arXiv:2203.03466)", url: "https://arxiv.org/abs/2203.03466" }
+- { id: rope-scaling, name: "RoPE scaling (PI / NTK / YaRN)", sym: "RoPE", fam: llm, ch: 26_mid_training_and_long_context, year: 2023, mat: 3, scale: any,
+    what: "Stretches rotary-position frequencies so a model trained at length L can be fine-tuned to sL — interpolating low frequencies, keeping high ones.",
+    when: "Long-context extension in mid-training (8K → 128K and beyond).", cost: "A continued-training phase on long documents (a few billion tokens).",
+    tools: ["transformers rope_scaling", "Megatron-Core"], ref: "Chen et al., 2023 (arXiv:2306.15595); Peng et al., 2023 (arXiv:2309.00071)", url: "https://arxiv.org/abs/2309.00071" }
+- { id: annealing, name: "Data annealing (mid-training)", sym: "Ann", fam: llm, ch: 26_mid_training_and_long_context, year: 2024, mat: 3, scale: any,
+    what: "During the final learning-rate decay, up-weights high-quality, math, code and instruction-like data.",
+    when: "End of every modern pre-training run; also a cheap way to test the value of a dataset.", cost: "Curating the annealing mix; contamination checks.",
+    tools: ["—"], ref: "Llama 3 (arXiv:2407.21783); OLMo 2 (arXiv:2501.00656)", url: "https://arxiv.org/abs/2501.00656" }
+- { id: sft, name: "Supervised fine-tuning with loss masking", sym: "SFT", fam: post, ch: 27_supervised_fine_tuning, year: 2022, mat: 3, scale: any,
+    what: "Trains on (prompt, response) pairs rendered with the chat template, computing loss only on the assistant tokens.",
+    when: "Turning a base model into an assistant; teaching formats, tools and styles.", cost: "Data quality dominates; a few thousand to a few million examples.",
+    tools: ["TRL SFTTrainer", "torchtune", "Axolotl", "LLaMA-Factory"], ref: "Ouyang et al., 2022 (arXiv:2203.02155); Zhou et al., 2023 (arXiv:2305.11206)", url: "https://arxiv.org/abs/2305.11206" }
+- { id: lora, name: "LoRA", sym: "LoRA", fam: post, ch: 28_peft, year: 2021, mat: 3, scale: any,
+    what: "Freezes the base weights and learns a low-rank update ΔW = BA (rank r ≪ d) scaled by α/r, mergeable after training.",
+    when: "Fine-tuning on one or a few GPUs; serving many adapters on one base.", cost: "Lower capacity than full fine-tuning on knowledge-heavy tasks; tune α and lr (≈ 10× full-FT lr).",
+    tools: ["PEFT", "torchtune", "Unsloth"], ref: "Hu et al., 2021 (arXiv:2106.09685)", url: "https://arxiv.org/abs/2106.09685" }
+- { id: qlora, name: "QLoRA", sym: "QL", fam: post, ch: 28_peft, year: 2023, mat: 3, scale: 1 GPU,
+    what: "LoRA on top of a base frozen in 4-bit NF4 with double-quantised scales, plus paged optimizers for memory spikes.",
+    when: "Fine-tuning 30–70 B models on a single 48–80 GB GPU.", cost: "Slower steps (dequantise every matmul); merge needs care (dequantise base first).",
+    tools: ["bitsandbytes + PEFT", "Unsloth"], ref: "Dettmers et al., 2023 (arXiv:2305.14314)", url: "https://arxiv.org/abs/2305.14314" }
+- { id: dora, name: "DoRA", sym: "DoRA", fam: post, ch: 28_peft, year: 2024, mat: 2, scale: any,
+    what: "Splits each weight into magnitude and direction, learning the magnitude vector directly and the direction with LoRA.",
+    when: "When LoRA lags full fine-tuning at low rank.", cost: "Somewhat slower than LoRA per step.",
+    tools: ["PEFT use_dora=True"], ref: "Liu et al., 2024 (arXiv:2402.09353)", url: "https://arxiv.org/abs/2402.09353" }
+- { id: rlhf-ppo, name: "RLHF with PPO", sym: "PPO", fam: post, ch: 29_preference_optimization, year: 2022, mat: 3, scale: multi-node,
+    what: "Trains a reward model on human preferences, then optimises the policy with clipped PPO against it, with a KL penalty to the reference model.",
+    when: "Open-ended preference alignment where a learned reward is the only signal.", cost: "Four models in memory (policy, reference, reward, value) and generation in the loop.",
+    tools: ["OpenRLHF", "verl", "TRL"], ref: "Ouyang et al., 2022 (arXiv:2203.02155); Schulman et al., 2017 (arXiv:1707.06347)", url: "https://arxiv.org/abs/2203.02155" }
+- { id: dpo, name: "Direct Preference Optimization", sym: "DPO", fam: post, ch: 29_preference_optimization, year: 2023, mat: 3, scale: any,
+    what: "Turns the KL-regularised reward objective into a classification loss on (chosen, rejected) pairs, with no reward model and no sampling.",
+    when: "Offline preference data; the cheapest alignment step after SFT.", cost: "A frozen reference model (or precomputed log-probs); can over-optimise and lengthen outputs.",
+    tools: ["TRL DPOTrainer", "OpenRLHF", "torchtune"], ref: "Rafailov et al., 2023 (arXiv:2305.18290)", url: "https://arxiv.org/abs/2305.18290" }
+- { id: dpo-family, name: "IPO / KTO / ORPO / SimPO", sym: "xPO", fam: post, ch: 29_preference_optimization, year: 2024, mat: 2, scale: any,
+    what: "DPO variants: IPO regresses the margin to a target, KTO uses unpaired good/bad labels, ORPO folds preference into SFT, SimPO drops the reference and length-normalises.",
+    when: "When DPO over-fits, data are unpaired, or the reference model is too expensive.", cost: "Each brings its own hyperparameters (τ, λ, γ).",
+    tools: ["TRL (loss_type=…)"], ref: "Azar et al., 2023 (arXiv:2310.12036); Ethayarajh et al., 2024 (arXiv:2402.01306); Hong et al., 2024 (arXiv:2403.07691); Meng et al., 2024 (arXiv:2405.14734)", url: "https://arxiv.org/abs/2405.14734" }
+- { id: grpo, name: "GRPO", sym: "GRPO", fam: post, ch: 30_rl_for_reasoning, year: 2024, mat: 3, scale: multi-node,
+    what: "PPO without a value network: sample a group of answers per prompt and use each answer's reward, normalised within the group, as its advantage.",
+    when: "RL with verifiable rewards (math, code) — the algorithm behind DeepSeek-R1.", cost: "G generations per prompt; groups where all answers agree give no signal.",
+    tools: ["verl", "TRL GRPOTrainer", "OpenRLHF", "slime"], ref: "Shao et al., 2024 (arXiv:2402.03300); DeepSeek-AI, 2025 (arXiv:2501.12948)", url: "https://arxiv.org/abs/2402.03300" }
+- { id: dapo, name: "DAPO / Dr. GRPO / GSPO", sym: "DAPO", fam: post, ch: 30_rl_for_reasoning, year: 2025, mat: 2, scale: multi-node,
+    what: "Fixes to GRPO: decoupled clip ranges and dynamic sampling (DAPO), unbiased length normalisation (Dr. GRPO), sequence-level ratios (GSPO).",
+    when: "Long-chain-of-thought RL runs that collapse entropy, inflate length or go unstable on MoE models.", cost: "More hyperparameters; dynamic sampling over-generates.",
+    tools: ["verl recipes", "TRL loss_type"], ref: "Yu et al., 2025 (arXiv:2503.14476); Liu et al., 2025 (arXiv:2503.20783); Zheng et al., 2025 (arXiv:2507.18071)", url: "https://arxiv.org/abs/2503.14476" }
+- { id: async-rl, name: "Asynchronous RL infrastructure", sym: "aRL", fam: post, ch: 30_rl_for_reasoning, year: 2025, mat: 2, scale: multi-node,
+    what: "Decouples rollout generation (inference engines) from training, streaming slightly off-policy samples and syncing weights periodically.",
+    when: "Long rollouts where synchronous generation leaves trainers idle.", cost: "Off-policy correction (importance ratios); weight-sync bandwidth; train/infer numerics mismatch.",
+    tools: ["verl", "slime", "AReaL", "prime-rl"], ref: "Noukhovitch et al., 2024 (arXiv:2410.18252)", url: "https://arxiv.org/abs/2410.18252" }
+- { id: logit-kd, name: "Logit distillation", sym: "KD", fam: post, ch: 31_distillation_for_llms, year: 2015, mat: 3, scale: any,
+    what: "Trains the student to match the teacher's softened output distribution (KL at temperature T, scaled by T²) instead of hard labels.",
+    when: "Compressing a model into a smaller one with the same tokenizer (Gemma 2, Llama 3.2, Minitron).", cost: "Teacher forward passes (or stored top-k logits).",
+    tools: ["TRL GKDTrainer", "NeMo / Model Optimizer distillation", "torchtune KD"], ref: "Hinton et al., 2015 (arXiv:1503.02531)", url: "https://arxiv.org/abs/1503.02531" }
+- { id: on-policy-kd, name: "On-policy distillation", sym: "OPD", fam: post, ch: 31_distillation_for_llms, year: 2023, mat: 2, scale: any,
+    what: "The student generates; the teacher scores every token of the student's own samples (reverse KL), removing train–test mismatch.",
+    when: "Distilling reasoning and agentic behaviour; a cheap alternative to RL when a teacher exists.", cost: "Student generation in the loop; teacher log-probs on every token.",
+    tools: ["TRL GKDTrainer (lmbda)", "Tinker cookbook"], ref: "Agarwal et al., 2023 (arXiv:2306.13649); Thinking Machines, 2025", url: "https://arxiv.org/abs/2306.13649" }
+- { id: prune-distill, name: "Prune-then-distill (Minitron)", sym: "Mnt", fam: post, ch: 31_distillation_for_llms, year: 2024, mat: 3, scale: multi-node,
+    what: "Structurally prunes width (heads, channels) or depth of a trained LLM by importance, then recovers it with logit distillation on a small token budget.",
+    when: "Making a family of smaller models from one large one at a fraction of pre-training cost.", cost: "Importance estimation and a distillation run (tens to hundreds of billions of tokens).",
+    tools: ["NVIDIA Model Optimizer", "NeMo"], ref: "Muralidharan et al., 2024 (arXiv:2407.14679)", url: "https://arxiv.org/abs/2407.14679" }
+
+# ---------------------------------------------------------------- Part V — training for deployment
+- { id: fake-quant, name: "Fake quantization + STE", sym: "FQ", fam: deploy, ch: 32_quantization_aware_training, year: 2018, mat: 3, scale: any,
+    what: "Inserts quantise→dequantise in the forward pass so the network trains against rounding error, passing gradients straight through the rounding.",
+    when: "PTQ loses too much accuracy — INT8 on small CNNs, INT4 and below, mobile NPUs.", cost: "A fine-tuning run of ~1–10 % of the original schedule.",
+    tools: ["torchao QAT", "PT2E prepare_qat_pt2e", "NVIDIA Model Optimizer", "AIMET"], ref: "Jacob et al., 2018 (arXiv:1712.05877); Bengio et al., 2013 (arXiv:1308.3432)", url: "https://arxiv.org/abs/1712.05877" }
+- { id: lsq, name: "LSQ / PACT (learned quantizers)", sym: "LSQ", fam: deploy, ch: 32_quantization_aware_training, year: 2020, mat: 3, scale: any,
+    what: "Learns each quantizer's step size (LSQ) or activation clip (PACT) by gradient descent alongside the weights.",
+    when: "QAT at 4 bits and below, where fixed observers set poor ranges.", cost: "Gradient-scale bookkeeping; step sizes need their own lr.",
+    tools: ["torchao", "Brevitas", "AIMET"], ref: "Esser et al., 2020 (arXiv:1902.08153); Choi et al., 2018 (arXiv:1805.06085)", url: "https://arxiv.org/abs/1902.08153" }
+- { id: bn-fold-qat, name: "BatchNorm folding during QAT", sym: "BNf", fam: deploy, ch: 32_quantization_aware_training, year: 2018, mat: 3, scale: any,
+    what: "Simulates the folded conv+BN weights inside QAT so the network trains against the weights it will actually run with; freezes BN statistics late in training.",
+    when: "QAT of CNNs targeting integer accelerators.", cost: "Fused QAT modules; a freeze schedule for BN stats and observers.",
+    tools: ["torch.ao intrinsic QAT modules", "PT2E", "AIMET"], ref: "Jacob et al., 2018; Krishnamoorthi, 2018 (arXiv:1806.08342)", url: "https://arxiv.org/abs/1806.08342" }
+- { id: llm-qat, name: "LLM QAT", sym: "LQ", fam: deploy, ch: 32_quantization_aware_training, year: 2023, mat: 2, scale: multi-node,
+    what: "Fine-tunes an LLM with fake-quantised weights (and often activations and KV cache) on generated or pre-training data.",
+    when: "INT4/W4A8 targets where PTQ (GPTQ/AWQ) leaves a gap; below 4 bits QAT is the only route.", cost: "Hundreds of millions to billions of tokens; distillation loss usually beats next-token loss.",
+    tools: ["torchao QAT (Int4WeightOnly, Int8DynActInt4Weight)", "NVIDIA Model Optimizer", "torchtune QAT recipes"], ref: "Liu et al., 2023 (arXiv:2305.17888); Liu et al., 2025 (arXiv:2502.02631)", url: "https://arxiv.org/abs/2502.02631" }
+- { id: qad, name: "Quantization-aware distillation (QAD)", sym: "QAD", fam: deploy, ch: 33_quantization_aware_distillation, year: 2026, mat: 3, scale: multi-node,
+    what: "QAT whose loss is KL divergence to the frozen full-precision model's outputs, so the quantised student recovers the original's behaviour, not the dataset's labels.",
+    when: "Recovering accuracy of NVFP4/INT4 LLMs after SFT and RL, where task-loss QAT disturbs post-training behaviour.", cost: "Teacher forward passes; a short run (orders of magnitude fewer tokens than pre-training).",
+    tools: ["NVIDIA Model Optimizer (mtq + mtd)", "NeMo / Megatron-Bridge"], ref: "NVIDIA, 2026 (arXiv:2601.20088)", url: "https://arxiv.org/abs/2601.20088" }
+- { id: fp8-train, name: "FP8 training (per-tensor scaling)", sym: "FP8", fam: prec, ch: 34_low_precision_training, year: 2022, mat: 3, scale: any,
+    what: "Runs GEMMs with E4M3 inputs (E5M2 for gradients) and FP32 accumulation, scaling each tensor by an amax from recent history (delayed) or the current step.",
+    when: "Hopper/Blackwell pre-training when GEMMs dominate the step; end-to-end gains over BF16 are well below the 2× peak ratio.", cost: "Outliers stress per-tensor scales; keep embeddings, head and norms in BF16.",
+    tools: ["Transformer Engine fp8_autocast", "torchao Float8Linear", "Megatron-Core --fp8-format"], ref: "Micikevicius et al., 2022 (arXiv:2209.05433)", url: "https://arxiv.org/abs/2209.05433" }
+- { id: fp8-block, name: "Fine-grained FP8 / MXFP8", sym: "MX8", fam: prec, ch: 34_low_precision_training, year: 2024, mat: 3, scale: any,
+    what: "Scales FP8 in small blocks — 1×128 activation tiles and 128×128 weight blocks (DeepSeek-V3) or 32-element MX blocks with power-of-two scales.",
+    when: "FP8 training robust to outliers; MXFP8 is native on Blackwell tensor cores.", cost: "More scale traffic; on Hopper, partial sums promoted to FP32 every 128 elements.",
+    tools: ["DeepGEMM", "Transformer Engine MXFP8BlockScaling", "torchao MX"], ref: "DeepSeek-AI, 2024 (arXiv:2412.19437); Mishra et al., 2025 (arXiv:2506.08027)", url: "https://arxiv.org/abs/2506.08027" }
+- { id: nvfp4-train, name: "NVFP4 pre-training", sym: "FP4", fam: prec, ch: 34_low_precision_training, year: 2025, mat: 2, scale: multi-node,
+    what: "Runs all three training GEMMs with E2M1 inputs scaled per 16 elements, using random Hadamard transforms on gradients, 2-D weight blocks, stochastic rounding and some BF16 layers.",
+    when: "Blackwell clusters; demonstrated for a 12 B model on 10 T tokens and used for Nemotron 3 Super pre-training.", cost: "Recipe sensitivity; a final BF16 or MXFP8 phase is common.",
+    tools: ["Transformer Engine NVFP4BlockScaling", "Megatron-Core"], ref: "NVIDIA, 2025 (arXiv:2509.25149)", url: "https://arxiv.org/abs/2509.25149" }
+- { id: stochastic-rounding, name: "Stochastic rounding", sym: "SR", fam: prec, ch: 34_low_precision_training, year: 2015, mat: 2, scale: any,
+    what: "Rounds up with probability equal to the fractional distance, so the rounding error is zero in expectation and small updates are not lost.",
+    when: "Low-precision gradients (FP4) and low-precision weight updates (BF16 weights without FP32 master).", cost: "Random bits per element; hardware support varies.",
+    tools: ["Transformer Engine (NVFP4 gradients)", "Graphcore/TPU hardware"], ref: "Gupta et al., 2015 (arXiv:1502.02551)", url: "https://arxiv.org/abs/1502.02551" }
+- { id: bitnet, name: "Ternary / 1.58-bit training (BitNet)", sym: "1.58", fam: deploy, ch: 34_low_precision_training, year: 2024, mat: 2, scale: any,
+    what: "Trains from scratch with weights quantised to {−1, 0, +1} by absmean scaling and 8-bit activations, using STE and latent full-precision weights.",
+    when: "Targets that benefit from multiply-free inference; research on extreme low-bit scaling.", cost: "Full pre-training run; no speed-up during training.",
+    tools: ["BitNet (Microsoft)", "bitnet.cpp"], ref: "Ma et al., 2024 (arXiv:2402.17764)", url: "https://arxiv.org/abs/2402.17764" }
+- { id: gmp, name: "Gradual magnitude pruning", sym: "GMP", fam: deploy, ch: 35_sparsity_and_pruning_aware_training, year: 2017, mat: 3, scale: any,
+    what: "Raises sparsity along a cubic schedule during training, removing the smallest-magnitude weights at each step and letting the rest adapt.",
+    when: "Unstructured or N:M sparsity targets with a training budget.", cost: "A full or fine-tuning schedule; speed-ups need sparse kernels.",
+    tools: ["torch.ao.pruning", "Neural Magic / llm-compressor"], ref: "Zhu & Gupta, 2017 (arXiv:1710.01878)", url: "https://arxiv.org/abs/1710.01878" }
+- { id: sparse24, name: "2:4 sparse training", sym: "2:4", fam: deploy, ch: 35_sparsity_and_pruning_aware_training, year: 2021, mat: 3, scale: any,
+    what: "Keeps two non-zeros in every four consecutive weights — the pattern sparse tensor cores accelerate — and fine-tunes (or trains) with the mask.",
+    when: "Ampere+ deployments: sparse tensor cores double peak math; measured GEMM speed-ups are smaller and end-to-end gains smaller still.", cost: "Accuracy loss on LLMs needs recovery training; activation 2:4 is newer.",
+    tools: ["torch.sparse.to_sparse_semi_structured", "ASP (apex)", "torchao sparsity"], ref: "Mishra et al., 2021 (arXiv:2104.08378)", url: "https://arxiv.org/abs/2104.08378" }
+- { id: rigl, name: "Dynamic sparse training (RigL)", sym: "RigL", fam: deploy, ch: 35_sparsity_and_pruning_aware_training, year: 2020, mat: 1, scale: any,
+    what: "Trains a sparse network from scratch, periodically dropping low-magnitude weights and regrowing those with the largest gradients.",
+    when: "Research on training cost proportional to non-zeros.", cost: "Dense gradients at regrowth steps; little hardware speed-up.",
+    tools: ["rigl (Google)"], ref: "Evci et al., 2020 (arXiv:1911.11134)", url: "https://arxiv.org/abs/1911.11134" }
+
+# ---------------------------------------------------------------- Part VI — practice & beyond
+- { id: hp-search, name: "Hyperparameter search (random, ASHA, PBT)", sym: "HPO", fam: ops, ch: 36_hyperparameters_and_reproducibility, year: 2017, mat: 3, scale: multi-node,
+    what: "Random search beats grids; successive halving (ASHA) stops bad trials early; PBT mutates hyperparameters of the best trials during training.",
+    when: "Small and medium models where many trials are affordable; µP covers the large-model case.", cost: "Total trial compute; a scheduler.",
+    tools: ["Ray Tune", "Optuna", "W&B Sweeps"], ref: "Bergstra & Bengio, 2012; Li et al., 2018 (arXiv:1810.05934); Jaderberg et al., 2017 (arXiv:1711.09846)", url: "https://arxiv.org/abs/1810.05934" }
+- { id: determinism, name: "Seeds, determinism & resumable runs", sym: "Det", fam: ops, ch: 36_hyperparameters_and_reproducibility, year: 2018, mat: 3, scale: any,
+    what: "Seeds every RNG, enables deterministic kernels where needed, and checkpoints data-loader and RNG state so a resumed run continues bit-for-bit.",
+    when: "Debugging, ablations, and every long run that will be interrupted.", cost: "Deterministic kernels can be slower; true bitwise reproducibility across hardware is rare.",
+    tools: ["torch.use_deterministic_algorithms", "torchdata StatefulDataLoader"], ref: "PyTorch reproducibility notes", url: "https://docs.pytorch.org/docs/stable/notes/randomness.html" }
+- { id: ssl-joint, name: "Self-supervised pre-training (SimCLR · MAE · DINO)", sym: "SSL", fam: ssl, ch: 38_beyond_supervised, year: 2020, mat: 3, scale: multi-node,
+    what: "Learns representations without labels — by contrasting augmented views, reconstructing masked patches, or self-distilling an EMA teacher.",
+    when: "Vision backbones from unlabelled images; domains with little labelled data.", cost: "Long schedules and large batches; collapse to watch for.",
+    tools: ["DINOv2 repo", "MAE repo", "lightly"], ref: "Chen et al., 2020 (arXiv:2002.05709); He et al., 2021 (arXiv:2111.06377); Oquab et al., 2023 (arXiv:2304.07193)", url: "https://arxiv.org/abs/2304.07193" }
+- { id: diffusion-train, name: "Diffusion / flow-matching training", sym: "Diff", fam: ssl, ch: 38_beyond_supervised, year: 2020, mat: 3, scale: multi-node,
+    what: "Trains a network to predict the noise (or velocity) added to data at a random noise level; flow matching regresses a straight-line velocity field.",
+    when: "Image, video and audio generation.", cost: "Many epochs; EMA weights; careful noise-level sampling.",
+    tools: ["diffusers", "k-diffusion"], ref: "Ho et al., 2020 (arXiv:2006.11239); Lipman et al., 2022 (arXiv:2210.02747)", url: "https://arxiv.org/abs/2210.02747" }
+- { id: fedavg, name: "Federated averaging", sym: "Fed", fam: ssl, ch: 38_beyond_supervised, year: 2017, mat: 3, scale: multi-node,
+    what: "Clients train locally on private data for several steps and a server averages their weights, so raw data never leave the device.",
+    when: "Privacy-bound data (keyboards, hospitals).", cost: "Non-IID clients slow convergence; secure aggregation and differential privacy add cost.",
+    tools: ["Flower", "TensorFlow Federated", "NVFlare"], ref: "McMahan et al., 2017 (arXiv:1602.05629)", url: "https://arxiv.org/abs/1602.05629" }
+- { id: diloco, name: "Low-communication training (DiLoCo)", sym: "DiL", fam: par, ch: 39_frontier, year: 2023, mat: 2, scale: multi-node,
+    what: "Workers take hundreds of local AdamW steps between synchronisations; an outer Nesterov optimizer applies the averaged weight delta.",
+    when: "Training across data centres or poorly connected clusters.", cost: "Some loss at equal compute; outer-optimizer tuning.",
+    tools: ["OpenDiLoCo", "TorchFT"], ref: "Douillard et al., 2023 (arXiv:2311.08105)", url: "https://arxiv.org/abs/2311.08105" }
+- { id: model-merging, name: "Model merging & soups", sym: "Mrg", fam: post, ch: 39_frontier, year: 2022, mat: 2, scale: any,
+    what: "Averages (or task-arithmetics) the weights of fine-tuned models from a shared base to combine skills without further training.",
+    when: "Combining SFT/RL checkpoints, ensembling hyperparameter sweeps (model soups).", cost: "Free to try; only works within one linearly-connected basin.",
+    tools: ["mergekit"], ref: "Wortsman et al., 2022 (arXiv:2203.05482); Ilharco et al., 2022 (arXiv:2212.04089)", url: "https://arxiv.org/abs/2203.05482" }
