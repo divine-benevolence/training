@@ -1,0 +1,34 @@
+---
+layout: null
+permalink: /llms.txt
+---
+# {{ site.title }}
+
+> {{ site.description }}
+
+A reference for people who train neural networks and for agents that help them. It walks the whole path: what one training step does, how optimizers, schedules, initialisation and batch size interact, a CNN trained end to end on one GPU, mixed precision, memory and speed, every multi-GPU parallelism (DDP, ZeRO/FSDP, tensor/sequence/context, pipeline, expert) and how to compose them, then LLM training from pre-training to SFT, PEFT, preference optimisation, RL for reasoning and distillation, and training for deployment (QAT, QAD, FP8/FP4 training, sparsity). Code blocks with printed output were executed before publishing.
+
+## Machine-readable
+
+- [techniques.json]({{ site.url }}{{ site.baseurl }}/assets/data/techniques.json): {{ site.data.techniques | size }} techniques (mechanism, when to use, cost, scale, maturity, tools, primary source), {{ site.data.recipes | size }} hyperparameter recipes (reported vs starting point) and {{ site.data.labs | size }} labs.
+- [search.json]({{ site.url }}{{ site.baseurl }}/assets/data/search.json): every chapter, section, technique, recipe, lab and glossary term.
+
+## How to plan a training run (procedure an agent can follow)
+
+1. Name the job: pre-training, continued pre-training, SFT, PEFT, preference optimisation, RL, distillation, QAT/QAD. Chapter 23 maps each to its data, loss and scale.
+2. Estimate memory per GPU before anything else (Chapter 12): weights + gradients + optimizer states (16 bytes/parameter for mixed-precision AdamW) + activations. If it does not fit, apply in order: activation checkpointing, ZeRO/FSDP, tensor/context parallelism, pipeline parallelism (Chapter 21).
+3. Estimate compute: training FLOPs ≈ 6 · parameters · tokens; days = FLOPs / (GPUs · peak · MFU). 35–45 % BF16 MFU is good for dense LLMs (Chapter 13).
+4. Start from a recipe in techniques.json → recipes; change one thing at a time; run a small proxy first (Chapter 36, µP).
+5. Watch loss, gradient norm, learning rate, throughput and (for RL) reward, KL and response length; Chapter 14 maps symptoms to causes.
+
+## Chapters
+{% for item in site.navigation %}{% if item.url != "" and item.url != "/" %}
+- [{{ item.title }}]({{ site.url }}{{ site.baseurl }}{{ item.url }}.html){% endif %}{% endfor %}
+
+## Techniques (id · name · family · scale — what)
+{% for t in site.data.techniques %}
+- {{ t.id }} · [{{ t.name }}]({{ site.url }}{{ site.baseurl }}/{{ t.ch }}.html#t-{{ t.id }}) · {{ t.fam }} · {{ t.scale }} — {{ t.what }}{% endfor %}
+
+## Recipes
+{% for r in site.data.recipes %}
+- [{{ r.name }}]({{ site.url }}{{ site.baseurl }}/runbook.html#r-{{ r.id }}) ({{ r.status }}; {{ r.src }}): {% for p in r.hp %}{{ p[0] }} = {{ p[1] }}{% unless forloop.last %}; {% endunless %}{% endfor %}{% endfor %}

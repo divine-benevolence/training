@@ -1,0 +1,14 @@
+# Technique families: id, display name, colour slot (c1–c6 or acc) and the Part they mostly live in.
+- { id: loop,      name: "Optimization",            k: c1 }
+- { id: sched,     name: "Schedules & batch",       k: c6 }
+- { id: stab,      name: "Init, norm & stability",  k: c2 }
+- { id: reg,       name: "Regularization",          k: c3 }
+- { id: data,      name: "Data & input",            k: c4 }
+- { id: prec,      name: "Precision",               k: c5 }
+- { id: mem,       name: "Memory & speed",          k: c4 }
+- { id: par,       name: "Parallelism",             k: c1 }
+- { id: ops,       name: "Operations",              k: c6 }
+- { id: llm,       name: "LLM training",            k: c2 }
+- { id: post,      name: "Post-training & RL",      k: c5 }
+- { id: deploy,    name: "Training for deployment", k: c3 }
+- { id: ssl,       name: "Other paradigms",         k: c6 }
