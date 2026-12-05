@@ -155,7 +155,7 @@
     var lines = $$('ol.algo-lines > li', fig), note = $('.algo-note', fig), body = $('.algo-body', fig), cap = $('figcaption', fig);
     if (!lines.length || !body) return;
     if (!note) { note = document.createElement('div'); note.className = 'algo-note'; body.appendChild(note); }
-    var figBox = $('.algo-fig', note), hasFig = !!fig.getAttribute('data-fig');
+    var figBox = $('.algo-fig', fig), hasFig = !!fig.getAttribute('data-fig');
     if (!hasFig) body.classList.add('no-fig');
     var nk = document.createElement('div'); nk.className = 'an-k'; var nt = document.createElement('div'); nt.className = 'an-t';
     note.insertBefore(nt, note.firstChild); note.insertBefore(nk, nt);
@@ -169,7 +169,7 @@
       lines.forEach(function (l, j) { l.classList.toggle('on', j === idx); l.classList.toggle('done', j < idx); });
       if (idx < 0) { nk.textContent = 'how to read this plate'; nt.innerHTML = intro; pos.textContent = '0/' + lines.length; }
       else { nk.textContent = 'line ' + (idx + 1); nt.innerHTML = lines[idx].getAttribute('data-note') || ''; pos.textContent = (idx + 1) + '/' + lines.length; }
-      if (hasFig && window.TRFIG) window.TRFIG.algoState(fig.getAttribute('data-fig'), figBox, idx < 0 ? -1 : +(lines[idx].getAttribute('data-s') || idx));
+      figBox = $('.algo-fig', fig); if (hasFig && window.TRFIG && figBox) window.TRFIG.algoState(fig.getAttribute('data-fig'), figBox, idx < 0 ? -1 : +(lines[idx].getAttribute('data-s') || idx));
       if (window.MathJax && MathJax.typesetPromise) MathJax.typesetPromise([nt]).catch(function () {});
     }
     function stop() { if (timer) { clearInterval(timer); timer = null; $('[data-a="play"]', ctl).textContent = 'play'; } }
@@ -214,16 +214,19 @@
   function level(p) { var r = prog[p]; if (!r) return 0; if (r.done) return 4; return r.n ? Math.min(3, Math.floor(4 * (r.s || []).length / r.n)) : 0; }
   function drawRunCurve(svgEl) {
     if (!svgEl) return; while (svgEl.firstChild) svgEl.removeChild(svgEl.firstChild);
-    // x: chapters in course order; y: the run's loss after the chapters read so far (each read chapter is a step down)
-    var W = 200, H = 36, n = NCH, X = function (i) { return 2 + (W - 4) * i / Math.max(1, n - 1); };
-    var Lk = function (k) { return 0.1 + 0.9 * Math.exp(-3.2 * k / n); }, Y = function (v) { return 3 + (H - 7) * (1 - v); };
-    var full = '', d = '', done = 0, i;
-    for (i = 0; i < n; i++) full += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(Lk(i + 1)).toFixed(1);
-    for (i = 0; i < n; i++) { if (level(chapterPaths[i]) === 4) done++; d += (i ? 'L' : 'M') + X(i).toFixed(1) + ' ' + Y(Lk(done)).toFixed(1); }
+    // your reading as a training run: x = chapters read so far, y = the run's loss after k chapters.
+    // The dashed ghost is the whole course; the solid part is how far you have got.
+    var W = 200, H = 36, n = NCH, X = function (k) { return 3 + (W - 8) * k / Math.max(1, n); };
+    var Lk = function (k) { return 0.1 + 0.9 * Math.exp(-3.2 * k / n); }, Y = function (v) { return 4 + (H - 8) * (1 - v); };
+    var full = '', d = '', done = 0, k;
+    for (k = 0; k < n; k++) if (level(chapterPaths[k]) === 4) done++;
+    for (k = 0; k <= n; k++) full += (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(Lk(k)).toFixed(1);
+    for (k = 0; k <= done; k++) d += (k ? 'L' : 'M') + X(k).toFixed(1) + ' ' + Y(Lk(k)).toFixed(1);
     sv('path', { d: 'M2 ' + (H - 1) + 'H' + (W - 2), 'class': 'rc-axis' }, svgEl);
     sv('path', { d: full, 'class': 'rc-full' }, svgEl);
-    sv('path', { d: d + 'L' + X(n - 1) + ' ' + H + 'L' + X(0) + ' ' + H + 'Z', 'class': 'rc-area' }, svgEl);
-    sv('path', { d: d, 'class': 'rc-done' }, svgEl);
+    if (done) sv('path', { d: d + 'L' + X(done).toFixed(1) + ' ' + H + 'L' + X(0) + ' ' + H + 'Z', 'class': 'rc-area' }, svgEl);
+    if (done) sv('path', { d: d, 'class': 'rc-done' }, svgEl);
+    sv('circle', { cx: X(done).toFixed(1), cy: Y(Lk(done)).toFixed(1), r: 2.6, 'class': 'rc-dot' }, svgEl);
   }
   function paintProgress() {
     $$('a[data-path]').forEach(function (a) {

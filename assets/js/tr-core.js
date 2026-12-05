@@ -117,7 +117,7 @@
     rosenbrock: { name: 'Rosenbrock banana', dom: [-2, 2, -1, 3], start: [-1.2, 1], min: [1, 1],
       f: function (x, y) { return ((1 - x) * (1 - x) + 100 * (y - x * x) * (y - x * x)) / 100; },
       g: function (x, y) { return [(-2 * (1 - x) - 400 * x * (y - x * x)) / 100, 200 * (y - x * x) / 100]; },
-      lr: { sgd: 0.28, momentum: 0.22, nesterov: 0.11, adagrad: 1.1, rmsprop: 0.14, adam: 0.56, lion: 0.011 } },
+      lr: { sgd: 0.21, momentum: 0.165, nesterov: 0.11, adagrad: 0.4, rmsprop: 0.035, adam: 0.3, lion: 0.011 } },
     saddle: { name: 'Saddle point', dom: [-2.5, 2.5, -2.2, 2.2], start: [-2.3, 0.02], min: [0, 1.41421356],
       f: function (x, y) { return 0.5 * x * x - 0.5 * y * y + 0.125 * y * y * y * y + 0.3; },
       g: function (x, y) { return [x, -y + 0.5 * y * y * y]; },
