@@ -1,4 +1,4 @@
-title: "Training 101 — The Runbook"
+title: "Training 101 — How Networks Learn"
 short_title: "Training 101"
 description: "How neural networks are actually trained, from one GPU to thousands: the training loop, optimizers and schedules, a CNN end to end, mixed precision, memory and speed, every form of multi-GPU parallelism, the full LLM lifecycle (pre-training, mid-training, SFT, PEFT, preference optimization, RL for reasoning, distillation), and training for deployment — QAT, QAD, FP8/FP4 and sparse training. Interactive labs, step-through algorithms, run code and a recipe book. Edition of December 2026."
 baseurl: "/training"
