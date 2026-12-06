@@ -733,6 +733,7 @@ body.is-home .prose > h1:first-child { position: absolute; left: -9999px; }
 .cpart .rl-n { font-size: .66rem; }
 .agentbox { display: grid; grid-template-columns: 1fr 1fr; gap: 1.2rem; align-items: start; font-size: .95rem; }
 .rel-grid.home { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); }
+@media (min-width: 900px) { .cards.trio, .rel-grid.home { grid-template-columns: repeat(3, 1fr); } }
 
 /* ------------------------------------------------- tool pages: index -- */
 .tix-ctl { display: flex; flex-wrap: wrap; gap: .4rem; align-items: center; margin: 0 0 1rem; font-family: var(--f-ui); }

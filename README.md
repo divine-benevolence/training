@@ -4,7 +4,7 @@ description: "How neural networks are actually trained, from one GPU to thousand
 website: https://divine-benevolence.github.io/training/
 ---
 
-# Training 101 — The Runbook
+# Training 101 — How Networks Learn
 
 <div class="home-hero">
 <div class="hh-left">
@@ -56,7 +56,7 @@ website: https://divine-benevolence.github.io/training/
 {%- for item in site.navigation -%}
 {%- if item.url == "" -%}
 {%- if open %}</ol></div>{% endif -%}{%- assign open = true %}
-<div class="cpart"><div class="cpart-h"><b>{{ item.title | split: " · " | first }}</b><span>{{ item.title | split: " · " | last }}</span></div><ol>
+<div class="cpart"><div class="cpart-h">{% if item.title contains " · " %}<b>{{ item.title | split: " · " | first }}</b><span>{{ item.title | split: " · " | last }}</span>{% else %}<b>+</b><span>{{ item.title }}</span>{% endif %}</div><ol>
 {%- elsif item.url != "/" -%}
 <li><a href="{{ item.url | relative_url }}.html" data-path="{{ item.url }}"><span class="rl-n">{{ item.n }}</span><span>{{ item.title }}</span>{% if item.ch %}<span class="rl-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{% endif %}</a></li>
 {%- endif -%}
@@ -67,7 +67,7 @@ website: https://divine-benevolence.github.io/training/
 
 <div class="hs">
 <div class="hs-head"><h2 id="what-changed">What changed in 2025–26</h2><p>the shifts this edition is built around</p></div>
-<div class="cards">
+<div class="cards trio">
 <div class="card c1"><span class="k">optimizers</span><h4>Muon left the speed-runs</h4><p>Orthogonalised updates for hidden matrices, first a nanoGPT speed-run trick, trained Moonlight and then the 1-trillion-parameter Kimi K2 (with QK-Clip) — the first serious challenger to AdamW for LLMs. <a href="04_optimizers.html">Ch 4</a></p></div>
 <div class="card c6"><span class="k">schedules</span><h4>Warmup–stable–decay</h4><p>A constant learning rate with a short cooldown matches cosine and lets one run serve many token budgets; DeepSeek-V3, Llama 3’s annealing and Nemotron 3 all decay late. <a href="05_learning_rate_schedules.html">Ch 5</a></p></div>
 <div class="card c5"><span class="k">precision</span><h4>FP8 is standard; FP4 has started</h4><p>DeepSeek-V3 trained in FP8 with fine-grained scaling, Blackwell made MXFP8 native, and NVIDIA pre-trained Nemotron 3 with NVFP4 linear layers. <a href="34_low_precision_training.html">Ch 34</a></p></div>
