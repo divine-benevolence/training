@@ -96,7 +96,7 @@
       states: [['w'], ['w>fqw', 'fqw'], ['x', 'x>fqa', 'fqa'], ['fqw>conv', 'fqa>conv', 'conv'], ['conv>out', 'out']] },
     // Ch 33 — QAD
     qad: { w: 740, h: 230, label: 'Quantization-aware distillation',
-      nodes: { x: [10, 88, 100, 52, 'prompt + response', 'any text', 'c4'], tch: [150, 18, 180, 52, 'teacher', 'BF16 model, frozen', 'c1'], stu: [150, 158, 180, 52, 'student', 'same model, fake-quant', 'c3'], kl: [380, 88, 170, 52, 'KL(p_T ‖ p_S)', 'per token, T = 1', 'acc'], upd: [590, 158, 140, 52, 'update', 'BF16 master', 'c2'], ser: [590, 18, 140, 52, 'export', 'NVFP4 / INT4', 'c5'] },
+      nodes: { x: [6, 88, 126, 52, 'text batch', 'prompts + responses', 'c4'], tch: [150, 18, 180, 52, 'teacher', 'BF16 model, frozen', 'c1'], stu: [150, 158, 180, 52, 'student', 'same model, fake-quant', 'c3'], kl: [380, 88, 170, 52, 'KL(p_T ‖ p_S)', 'per token, T = 1', 'acc'], upd: [590, 158, 140, 52, 'update', 'BF16 master', 'c2'], ser: [590, 18, 140, 52, 'export', 'NVFP4 / INT4', 'c5'] },
       edges: [['x', 'tch'], ['x', 'stu'], ['tch', 'kl'], ['stu', 'kl'], ['kl', 'upd'], ['upd', 'stu', '', { via: [[660, 222], [240, 222]], dash: 1 }], ['upd', 'ser', '', { dash: 1 }]],
       states: [['x'], ['x>tch', 'tch'], ['x>stu', 'stu'], ['tch>kl', 'stu>kl', 'kl'], ['kl>upd', 'upd'], ['upd>stu', 'stu'], ['upd>ser', 'ser']] },
     // Ch 18 — Megatron MLP
