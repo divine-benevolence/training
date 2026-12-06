@@ -376,4 +376,29 @@
     if ((e.key === 'k' && (e.metaKey || e.ctrlKey)) || (e.key === '/' && !typing)) { e.preventDefault(); openPal(); }
     else if (e.key === 'Escape') { closePal(); openPrefs(false); if (!desktop()) setNav(false, false); }
   });
+  /* Technique Index: filter tiles by family chip and free text (techniques.md). */
+  var tq = $('#tixQ'), tg = $('#tixGrid');
+  if (tq && tg) {
+    var tiles = $$('.tix', tg), chips = $$('.tix-chip'), tc = $('#tixCount'), fam = '';
+    var tFilter = function () {
+      var words = tq.value.trim().toLowerCase().split(/\s+/).filter(Boolean), n = 0;
+      tiles.forEach(function (el) {
+        var q = el.getAttribute('data-q') || '';
+        var ok = (!fam || el.getAttribute('data-fam') === fam) && words.every(function (w) { return q.indexOf(w) >= 0; });
+        el.classList.toggle('hide', !ok); if (ok) n++;
+      });
+      if (tc) tc.textContent = n + ' of ' + tiles.length;
+    };
+    chips.forEach(function (c) {
+      c.addEventListener('click', function () {
+        fam = c.getAttribute('data-fam') || '';
+        chips.forEach(function (o) { o.setAttribute('aria-pressed', o === c ? 'true' : 'false'); });
+        tFilter();
+      });
+    });
+    tq.addEventListener('input', tFilter);
+    var hq = /[?&]q=([^&]+)/.exec(location.search);
+    if (hq) tq.value = decodeURIComponent(hq[1].replace(/\+/g, ' '));
+    tFilter();
+  }
 })();
