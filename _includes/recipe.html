@@ -7,7 +7,7 @@
 {%- if r.notes %}
 <div class="rc-notes"><ul>{% for n in r.notes %}<li>{{ n }}</li>{% endfor %}</ul></div>
 {%- endif %}
-<div class="rc-foot"><span>Source: <a href="{{ r.url }}" rel="noopener">{{ r.src }}</a></span>{% if include.nolink == nil %}<a href="{{ '/runbook.html' | relative_url }}#r-{{ r.id }}">in the Runbook →</a>{% endif %}</div>
+<div class="rc-foot"><span>Source: <a href="{{ r.url }}" rel="noopener">{{ r.src }}</a></span>{% if include.nolink == nil %}<a href="{{ '/runbook.html' | relative_url }}#r-{{ r.id }}">in the Runbook →</a>{% elsif r.ch %}<a href="{{ '/' | append: r.ch | append: '.html' | relative_url }}">explained in Ch {{ r.ch | slice: 0, 2 }} →</a>{% endif %}</div>
 </section>
 {%- else -%}
 <p class="callout pitfall">Missing recipe id: {{ include.id }}</p>
