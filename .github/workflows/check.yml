@@ -15,7 +15,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: No inline styles in content
         run: |
@@ -44,15 +44,17 @@ jobs:
 
   snippets:
     # Re-runs every executable Python block and reports blocks whose printed output no longer matches.
-    # Library versions can shift low-order digits, so this job informs rather than blocks.
+    # Versions are pinned to the ones the outputs were produced with; numbers are compared within a
+    # tolerance (see tools/run_snippets.py) because another CPU still moves low-order digits.
+    # The job informs rather than blocks.
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
         with:
-          python-version: "3.12"
+          python-version: "3.13"
       - name: Install numeric stack (CPU)
-        run: pip install numpy && pip install torch --index-url https://download.pytorch.org/whl/cpu
+        run: pip install numpy==2.5.3 && pip install torch==2.15.0 --index-url https://download.pytorch.org/whl/cpu
       - name: Code blocks print what the chapters say
         run: python tools/run_snippets.py --check [0-9]*.md

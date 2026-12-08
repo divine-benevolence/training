@@ -71,6 +71,7 @@ A ` ```python ` block followed by a ` ```text ` block is executed by `tools/run_
 
 - Keep blocks CPU-only, under a minute, seeded and `OMP_NUM_THREADS=1`-friendly.
 - Mark blocks that need a GPU, several processes, a download or a cluster with `# no-run` as the first line; those have no `text` block.
+- `--check` accepts numbers within 2 % (or two units in the last printed digit) of the published output, so another CPU does not fail the check; words, booleans and line counts must match exactly. A demo whose point is a trend rather than the third decimal can widen this with `# check: rtol=0.1` in its code. Do not widen it to hide a real change: re-run without `--check` and update the prose instead.
 
 ## Checks before you push
 
