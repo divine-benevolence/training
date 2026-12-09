@@ -71,7 +71,9 @@ A ` ```python ` block followed by a ` ```text ` block is executed by `tools/run_
 
 - Keep blocks CPU-only, under a minute, seeded and `OMP_NUM_THREADS=1`-friendly.
 - Mark blocks that need a GPU, several processes, a download or a cluster with `# no-run` as the first line; those have no `text` block.
-- `--check` accepts numbers within 2 % (or two units in the last printed digit) of the published output, so another CPU does not fail the check; words, booleans and line counts must match exactly. A demo whose point is a trend rather than the third decimal can widen this with `# check: rtol=0.1` in its code. Do not widen it to hide a real change: re-run without `--check` and update the prose instead.
+- `--check` lets another CPU move low-order digits and nothing else: words, booleans, line counts and whole numbers must match exactly; decimals may move 2 % (or two units in the last printed digit); numbers below 1e-5 on both sides count as rounding error.
+- A training-loop demo amplifies that noise. If its point survives but its digits do not, put `<!-- check: rtol=R -->` on the line before its code fence (readers never see it): every number in the block may then move by that fraction. Use the smallest R that a run on different hardware needs (the CI log prints how far each block moved), and write the prose so its claims hold across that spread — quote a number as what this run printed, never as exact. Never widen R to hide a real change: re-run without `--check` and update the prose instead.
+- A demo that only shows its point for a lucky seed is a bug: average over many parameters, seeds or trials until the printed result is stable.
 
 ## Checks before you push
 
@@ -82,6 +84,6 @@ LC_ALL=C.UTF-8 bundle exec jekyll build --baseurl /training
 grep -n 'style="' [0-9]*.md README.md runbook.md techniques.md labs.md glossary.md   # must print nothing
 ```
 
-`.github/workflows/check.yml` runs the same checks on every push (the snippet job reports drift without blocking, because library versions can move low-order digits).
+`.github/workflows/check.yml` runs the same checks on every push (the snippet job pins Python, NumPy and PyTorch to the versions the outputs were made with; it reports drift without blocking, because GitHub's runners do not all share one CPU).
 
 Then open the built site and look at the pages you touched in light and dark themes and at phone width; the browser console must stay clean.

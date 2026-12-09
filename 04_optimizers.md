@@ -103,23 +103,29 @@ For SGD, L2 regularisation ($\tfrac{\lambda}{2}\|\theta\|^2$ in the loss) and we
 
 ```python
 import torch
-# two parameters with the same value but very different gradient scales
-for name, kw in (("Adam + L2 (weight_decay in Adam)", dict(cls=torch.optim.Adam)),
-                 ("AdamW (decoupled)", dict(cls=torch.optim.AdamW))):
-    p = torch.nn.Parameter(torch.tensor([1.0, 1.0]))
-    opt = kw["cls"]([p], lr=1e-2, weight_decay=0.1, betas=(0.9, 0.999))
+torch.manual_seed(0)
+# 1,000 parameters with tiny gradients, 1,000 with large ones; all start at 1
+scale = torch.tensor([1e-3, 10.0]).repeat_interleave(1000)
+print(f"{'':12s}{'small-grad mean':>16s}{'large-grad mean':>17s}")
+# Adam's weight_decay adds λθ to the gradient (L2); AdamW decays θ directly
+for name, cls in (("Adam + L2", torch.optim.Adam),
+                  ("AdamW", torch.optim.AdamW)):
+    p = torch.nn.Parameter(torch.ones(2000))
+    opt = cls([p], lr=1e-2, weight_decay=0.1, betas=(0.9, 0.999))
     for _ in range(500):
-        p.grad = torch.tensor([0.0, 0.0]) + torch.randn(2) * torch.tensor([1e-3, 1.0])  # zero-mean noise
+        p.grad = torch.randn(2000) * scale        # zero-mean noise only
         opt.step()
-    print(f"{name:34s} small-grad param {p[0].item():.3f}   large-grad param {p[1].item():.3f}")
+    small, large = p.detach()[:1000].mean(), p.detach()[1000:].mean()
+    print(f"{name:12s}{small:16.3f}{large:17.3f}")
 ```
 
 ```text
-Adam + L2 (weight_decay in Adam)   small-grad param -0.001   large-grad param 0.710
-AdamW (decoupled)                  small-grad param 0.475   large-grad param 0.294
+             small-grad mean  large-grad mean
+Adam + L2              0.000            0.964
+AdamW                  0.616            0.602
 ```
 
-Under Adam + L2 the decay term dominates the small-gradient parameter's normalised update, so it is driven straight to zero, while the large-gradient one is decayed far less — the L2 term is a small bias on its noisy gradient. AdamW applies the same multiplicative decay to both, $(1-\eta\lambda)^{500} \approx 0.61$; the rest of their movement is Adam's normalised response to the noise, which is why they do not end exactly at 0.61. This is why every modern recipe says AdamW.
+Under Adam + L2 the decay term dominates the small-gradient parameters' normalised update, so they are driven straight to zero. The large-gradient ones are barely decayed: their L2 term is a small bias on a noisy gradient that Adam then divides by the gradient's size, so the decay they feel is $\lambda$ divided by their gradient RMS — weaker the larger their gradients. AdamW applies the same multiplicative decay to every parameter, $(1-\eta\lambda)^{500} \approx 0.61$, and both groups land there on average; each parameter also wanders with Adam's normalised response to the noise, which is why the demo averages a thousand of each. This is why every modern recipe says AdamW.
 
 {% include tech.html id="adamw" %}
 
@@ -195,6 +201,7 @@ The approximation is deliberately loose — singular values land in roughly 0.55
 
 On a small problem the differences between well-tuned optimizers are modest; the *best learning rate* differs by orders of magnitude between them. Training the same 3-layer MLP for 600 steps with a three-point learning-rate grid each:
 
+<!-- check: rtol=1 -->
 ```python
 import torch
 torch.manual_seed(0)

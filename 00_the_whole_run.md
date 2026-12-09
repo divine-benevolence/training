@@ -63,6 +63,10 @@ Four lines inside the inner loop do all the work. The rest is bookkeeping — an
 
 <figure class="plate" data-plate="step"><div class="fig"></div><figcaption><span class="fg-no">Plate 0.1</span>One training step. The forward pass stores activations that the backward pass consumes; the optimizer turns gradients into an update; gradients are cleared before the next step. Chapter 1 takes it apart.</figcaption></figure>
 
+<div class="callout note"><span class="ct">The code in this book</span>
+<p>Every Python block that is followed by its output runs on an ordinary CPU, most in a few seconds, and the output shown is what it printed when this site was built (Python 3.13, PyTorch 2.15, NumPy 2.5). Run it yourself and the last digits may differ: processors add floating-point numbers in different orders, and a training loop amplifies the difference. The conclusions drawn from each output hold either way. Blocks that need a GPU, several processes or a download are shown without output.</p>
+</div>
+
 ## The knobs that matter
 
 A training run has dozens of settings. A handful decide most outcomes, and they are worth memorising in order of how often they are the problem:

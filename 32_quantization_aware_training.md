@@ -67,6 +67,7 @@ Inside the range the forward value snaps to the grid and the gradient passes thr
 
 A four-class spiral classifier, trained to convergence in FP32, then quantized to fewer and fewer weight bits (symmetric, per output channel) — first by rounding alone, then with 600 steps of QAT from the same checkpoint:
 
+<!-- check: rtol=0.05 -->
 ```python
 import torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)

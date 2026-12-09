@@ -46,6 +46,7 @@ at temperature 1, with no next-token cross-entropy. The goal of quantization rec
 
 A small next-token model is pre-trained on a random "language", then post-trained to follow a rule the pre-training data does not contain: after tokens 0–3, always answer token 0. It is then quantized to 3 bits and recovered three ways — QAT on generic (pre-training-like) text, QAT on the post-training data, and QAD on the generic text:
 
+<!-- check: rtol=0.25 -->
 ```python
 import copy, torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)
@@ -116,7 +117,7 @@ BF16 teacher                KL to teacher 0.000   rule followed 1.00   top-1 agr
 3-bit QAD, generic data     KL to teacher 0.008   rule followed 1.00   top-1 agreement 0.90
 ```
 
-- **PTQ** keeps the rule (it was learned strongly) but moves the model elsewhere: the quantized network's top token agrees with the original's only 72 % of the time.
+- **PTQ** keeps the rule (it was learned strongly) but moves the model elsewhere: the quantized network's top token agrees with the original's only about seven times in ten (72 % here).
 - **QAT on generic data** does what its loss asks: it fits the generic text and forgets the post-trained rule, which that text contradicts. The KL to the original *grows* tenfold. This is the failure NVIDIA reports at scale for RL-trained models.
 - **QAT on the post-training data** keeps the rule, because the data contain it, but sampled labels are noisy single draws: it ends further from the original model than QAD.
 - **QAD on the generic data** recovers the best match on every measure — the rule included — although the rule never appears in its training text. The teacher's distribution on those contexts carries it.

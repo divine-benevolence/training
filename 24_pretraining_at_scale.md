@@ -19,6 +19,7 @@ Nothing in pre-training is exotic. Its difficulty is scale: a 405B-parameter mod
 
 The whole recipe, shrunk until it runs on a CPU: a decoder-only transformer with RMSNorm and causal attention, trained on a stream of text (here, sums written as `a+b=c` with the answer digits reversed, so that the model produces the least significant digit first) by sampling random windows, with AdamW (β₂ = 0.95), decay on matrices only, linear warmup, cosine decay to 10 % and clipping at 1.0. Accuracy is measured on 100 sums the model has never seen.
 
+<!-- check: rtol=0.5 -->
 ```python
 import math, torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)

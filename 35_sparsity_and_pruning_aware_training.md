@@ -39,6 +39,7 @@ Unstructured sparsity has the best accuracy at a given number of zeros and the w
 
 A dense four-class spiral classifier (Chapter 32's task) is pruned with per-layer magnitude pruning three ways: one shot with no retraining; one shot followed by fine-tuning with the mask fixed; and gradual magnitude pruning (GMP), which raises sparsity along a cubic schedule while training. The same 2:4 pattern a sparse tensor core needs is applied last:
 
+<!-- check: rtol=0.25 -->
 ```python
 import copy, torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)

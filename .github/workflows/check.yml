@@ -44,9 +44,9 @@ jobs:
 
   snippets:
     # Re-runs every executable Python block and reports blocks whose printed output no longer matches.
-    # Versions are pinned to the ones the outputs were produced with; numbers are compared within a
-    # tolerance (see tools/run_snippets.py) because another CPU still moves low-order digits.
-    # The job informs rather than blocks.
+    # Versions are pinned to the ones the outputs were produced with. GitHub's runners do not share
+    # the CPU the outputs were made on, so numbers are compared within a tolerance (rules in
+    # tools/run_snippets.py); the log lists how far each block moved. The job informs rather than blocks.
     runs-on: ubuntu-latest
     continue-on-error: true
     steps:

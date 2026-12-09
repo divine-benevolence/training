@@ -60,6 +60,7 @@ The maximal update parametrization (Yang & Hu, 2021; Yang et al., 2022) chooses 
 
 The payoff is **µTransfer**: tune on a narrow proxy and use the same hyperparameters at full width. Below, a three-layer MLP is trained at three widths over a sweep of learning rates, in SP and in µP:
 
+<!-- check: rtol=0.5 -->
 ```python
 import math, torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)
