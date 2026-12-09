@@ -1,0 +1,14 @@
+{%- comment -%} A technique card. Usage: {% include tech.html id="adamw" %}. Data: _data/techniques.yml; colour from the family. {%- endcomment -%}
+{%- assign t = site.data.techniques | where: "id", include.id | first -%}
+{%- if t -%}
+{%- assign fam = site.data.families | where: "id", t.fam | first -%}
+{%- capture matname -%}{%- if t.mat == 3 -%}production{%- elsif t.mat == 2 -%}emerging{%- else -%}research{%- endif -%}{%- endcapture -%}
+<section class="tech {{ fam.k }}" id="t-{{ t.id }}" aria-label="Technique: {{ t.name }}">
+<div class="tech-head"><span class="tech-sym"><small>{{ t.year }}</small>{{ t.sym }}</span><span class="tech-name"><b>{{ t.name }}</b><span>{{ fam.name }} · scale: {{ t.scale }}</span></span><span class="tech-mat m{{ t.mat }}" title="Maturity: {{ matname }}">{{ matname }}</span></div>
+<p class="tech-what">{{ t.what }}</p>
+<dl class="tech-grid"><div><dt>When</dt><dd>{{ t.when }}</dd></div><div><dt>Cost</dt><dd>{{ t.cost }}</dd></div><div class="full"><dt>Where</dt><dd>{% for x in t.tools %}<span class="chip">{{ x }}</span>{% endfor %}</dd></div></dl>
+<div class="tech-foot"><span>Source: <a href="{{ t.url }}" rel="noopener">{{ t.ref }}</a></span><a href="{{ '/techniques.html' | relative_url }}#t-{{ t.id }}">in the index →</a></div>
+</section>
+{%- else -%}
+<p class="callout pitfall">Missing technique id: {{ include.id }}</p>
+{%- endif -%}

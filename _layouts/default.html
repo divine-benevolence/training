@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="paper" data-accent="auto" data-code="auto" data-size="m" data-prose="serif">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>{% if page.url == "/" %}{{ site.title }}{% else %}{{ page.title }} — {{ site.short_title }}{% endif %}</title>
+  <meta name="description" content="{{ page.description | default: site.description | strip_html | escape }}">
+  <meta property="og:title" content="{% if page.url == '/' %}{{ site.title }}{% else %}{{ page.title }} — {{ site.short_title }}{% endif %}">
+  <meta property="og:description" content="{{ page.description | default: site.description | strip_html | escape }}">
+  <meta name="theme-color" content="#F6F3EC">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%231F2430'/%3E%3Cpath d='M5 8c4 0 5 3 7 7s4 9 15 9' stroke='%23F28A4B' stroke-width='3' fill='none' stroke-linecap='round'/%3E%3Ccircle cx='27' cy='24' r='2.6' fill='%23F28A4B'/%3E%3C/svg%3E">
+  <link rel="alternate" type="text/plain" title="Machine-readable index for agents" href="{{ '/llms.txt' | relative_url }}">
+  <link rel="alternate" type="application/json" title="Techniques and recipes (JSON)" href="{{ '/assets/data/techniques.json' | relative_url }}">
+  <script>
+    /* Apply reading preferences before first paint. Paper is the default theme. */
+    (function () {
+      var d = document.documentElement, p = {};
+      try { p = JSON.parse(localStorage.getItem('tr-prefs') || '{}') || {}; } catch (e) {}
+      var ok = { theme: ['paper', 'light', 'night', 'contour', 'chalk', 'magma'], accent: ['auto', 'vermilion', 'cobalt', 'jade', 'saffron', 'orchid', 'slate'],
+                 code: ['auto', 'porcelain', 'ledger', 'fjord', 'ember', 'abyss'], size: ['s', 'm', 'l'], prose: ['serif', 'sans'] };
+      for (var k in ok) if (p[k] && ok[k].indexOf(p[k]) !== -1) d.setAttribute('data-' + k, p[k]);
+    })();
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&family=JetBrains+Mono:ital,wght@0,400..700;1,400&family=Newsreader:ital,opsz,wght@0,6..72,300..700;1,6..72,300..700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="{{ '/assets/css/descent.css' | relative_url }}">
+  <script>
+    window.MathJax = {
+      tex: { inlineMath: [['$', '$'], ['\\(', '\\)']], displayMath: [['$$', '$$'], ['\\[', '\\]']], processEscapes: true },
+      options: { skipHtmlTags: ['script', 'noscript', 'style', 'textarea', 'pre', 'code'] },
+      svg: { fontCache: 'global' }
+    };
+  </script>
+  <script src="https://cdn.jsdelivr.net/npm/mathjax@3.2.2/es5/tex-svg.js" async></script>
+</head>
+{%- comment -%} Locate this page in the navigation. {%- endcomment -%}
+{%- assign cur_part = "" -%}{%- assign page_part = "" -%}{%- assign page_n = "" -%}{%- assign page_nav_title = "" -%}{%- assign cur_idx = -1 -%}{%- assign k = 0 -%}{%- assign is_chapter = false -%}
+{%- for item in site.navigation -%}
+  {%- if item.url == "" -%}{%- assign cur_part = item.title -%}{%- else -%}
+    {%- assign u1 = item.url | append: '/' -%}{%- assign u2 = item.url | append: '.html' -%}
+    {%- if page.url == item.url or page.url == u1 or page.url == u2 -%}{%- assign cur_idx = k -%}{%- assign page_part = cur_part -%}{%- assign page_n = item.n -%}{%- assign page_nav_title = item.title -%}{%- if item.ch -%}{%- assign is_chapter = true -%}{%- endif -%}{%- endif -%}
+    {%- assign k = k | plus: 1 -%}
+  {%- endif -%}
+{%- endfor -%}
+{%- assign linear = site.navigation | where_exp: "i", "i.url != ''" -%}
+{%- assign chapters = site.navigation | where: "ch", true -%}
+{%- assign is_home = false -%}{%- if page.url == "/" or page.url == "/index.html" -%}{%- assign is_home = true -%}{%- endif -%}
+{%- assign words = content | strip_html | number_of_words -%}
+{%- assign minutes = words | divided_by: 220 | plus: 1 -%}
+{%- assign n_labs = content | split: 'data-lab="' | size | minus: 1 -%}
+{%- assign n_algos = content | split: 'class="algo"' | size | minus: 1 -%}
+{%- assign n_code = content | split: 'class="language-python' | size | minus: 1 -%}
+<body class="{% if is_home %}is-home is-wide{% elsif page.wide %}is-wide is-tool{% else %}is-chapter{% endif %}">
+  <a class="skip" href="#main">Skip to content</a>
+
+  <header class="bar" id="bar">
+    <button class="bar-btn nav-btn" id="navToggle" aria-label="Open the run log (contents)" aria-controls="rl" aria-expanded="false">
+      <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M4 6.5h16M4 12h10M4 17.5h13" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg>
+    </button>
+    <a class="brand" href="{{ '/' | relative_url }}" aria-label="{{ site.title }} — home">
+      <svg class="brand-glyph" viewBox="0 0 40 28" aria-hidden="true"><path class="bg-grid" d="M2 26h36M2 2v24"/><path class="bg-curve" d="M4 4c3 0 4 3 6 7s3 6 6 8 5 2 8 3 6 1 12 1"/><circle class="bg-dot" cx="36" cy="23" r="2.4"/></svg>
+      <span class="brand-word">Training<b>101</b></span>
+    </a>
+    {%- unless is_home %}
+    <div class="bar-addr" aria-hidden="true"><span class="ba-step">{% if is_chapter %}step {{ page_n }}{% else %}{{ page_n }}{% endif %}</span><span class="ba-t">{{ page_nav_title | default: page.title }}</span></div>
+    {%- endunless %}
+    <div class="bar-tools">
+      <a class="bar-home" href="https://divine-benevolence.github.io/" rel="noopener" title="All guides at divine-benevolence.github.io">
+        <svg viewBox="0 0 24 24" width="15" height="15" aria-hidden="true"><path d="M4 11.5 12 5l8 6.5M6.5 10v9h4.2v-5h2.6v5h4.2v-9" stroke="currentColor" stroke-width="1.6" fill="none" stroke-linejoin="round" stroke-linecap="round"/></svg>
+        <span class="bh-t">divine-benevolence<span class="bh-dim">.github.io</span></span>
+      </a>
+      <button class="bar-btn search-btn" id="searchOpen" aria-label="Search (press / or Ctrl+K)">
+        <svg viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><circle cx="11" cy="11" r="6.5" stroke="currentColor" stroke-width="1.7" fill="none"/><path d="M16 16l4.5 4.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+        <span class="sb-t">Search</span><kbd>/</kbd>
+      </button>
+      <button class="bar-btn prefs-btn" id="prefsOpen" title="Appearance" aria-label="Appearance: theme, accent, code theme, text size, progress" aria-controls="prefs" aria-expanded="false">
+        <svg class="palette-ic" viewBox="0 0 24 24" width="19" height="19" aria-hidden="true"><path class="pi-body" d="M12 3.2c-5 0-9 3.7-9 8.4 0 4.3 3.4 7.9 7.7 8.2 1.4.1 2.2-.8 2.2-1.8 0-.6-.3-1-.6-1.4-.3-.4-.5-.8-.5-1.3 0-1 .8-1.7 1.8-1.7h2.2c2.9 0 5.2-2.2 5.2-5 0-3.9-4-7.4-9-7.4z"/><circle class="pi-d1" cx="7.6" cy="11.3" r="1.45"/><circle class="pi-d2" cx="10.2" cy="7.4" r="1.45"/><circle class="pi-d3" cx="14.6" cy="7.2" r="1.45"/><circle class="pi-d4" cx="17.4" cy="10.6" r="1.45"/></svg>
+      </button>
+    </div>
+    <svg class="lossbar" id="lossbar" viewBox="0 0 1000 14" preserveAspectRatio="none" aria-hidden="true"><path class="lb-ghost" id="lbGhost" d=""/><path class="lb-ink" id="lbInk" d=""/></svg>
+  </header>
+
+  <div class="prefs" id="prefs" role="dialog" aria-label="Appearance" hidden>
+    <div class="pf-row">
+      <span class="pf-k">Theme</span>
+      <div class="themegrid" role="radiogroup" aria-label="Theme" data-pref="theme"></div>
+    </div>
+    <div class="pf-row">
+      <span class="pf-k">Accent</span>
+      <div class="swatches" role="radiogroup" aria-label="Accent colour" data-pref="accent">
+        <button role="radio" data-v="auto" title="Auto: the theme’s own accent" aria-label="Auto"></button>
+        <button role="radio" data-v="vermilion" title="Vermilion" aria-label="Vermilion"></button>
+        <button role="radio" data-v="cobalt" title="Cobalt" aria-label="Cobalt"></button>
+        <button role="radio" data-v="jade" title="Jade" aria-label="Jade"></button>
+        <button role="radio" data-v="saffron" title="Saffron" aria-label="Saffron"></button>
+        <button role="radio" data-v="orchid" title="Orchid" aria-label="Orchid"></button>
+        <button role="radio" data-v="slate" title="Slate" aria-label="Slate"></button>
+      </div>
+    </div>
+    <div class="pf-row pf-code">
+      <span class="pf-k">Code</span>
+      <div class="codethemes" role="radiogroup" aria-label="Code theme" data-pref="code"></div>
+    </div>
+    <div class="pf-row">
+      <span class="pf-k">Text</span>
+      <div class="seg" role="radiogroup" aria-label="Text size" data-pref="size">
+        <button role="radio" data-v="s" aria-label="Small text"><span class="ts-s">A</span></button>
+        <button role="radio" data-v="m" aria-label="Medium text"><span class="ts-m">A</span></button>
+        <button role="radio" data-v="l" aria-label="Large text"><span class="ts-l">A</span></button>
+      </div>
+      <div class="seg" role="radiogroup" aria-label="Prose typeface" data-pref="prose">
+        <button role="radio" data-v="serif"><span class="tf-serif">Serif</span></button>
+        <button role="radio" data-v="sans"><span class="tf-sans">Sans</span></button>
+      </div>
+    </div>
+    <div class="pf-row pf-progress">
+      <span class="pf-k">Progress</span>
+      <div class="pf-pg"><svg class="runcurve" id="pfCurve" viewBox="0 0 200 36" preserveAspectRatio="none" aria-hidden="true"></svg><span class="pf-count" id="pfCount">0 of {{ chapters.size }} chapters read</span></div>
+      <button class="btn-reset" id="pfReset" type="button">Reset</button>
+    </div>
+    <p class="pf-note">Saved in this browser only. Reset clears read state for this browser.</p>
+  </div>
+
+  <nav class="rl" id="rl" aria-label="Run log (contents)">
+    <div class="rl-head">
+      <span class="rl-label">Run log</span>
+      <label class="rl-filter"><span class="sr">Filter chapters</span><input type="search" id="navFilter" placeholder="filter…" autocomplete="off"></label>
+    </div>
+    <ol class="rl-list" id="rlList">
+      {%- for item in site.navigation -%}
+        {%- if item.url == "" %}
+      <li class="rl-part" role="presentation"><span>{{ item.title }}</span></li>
+        {%- else -%}
+          {%- assign u1 = item.url | append: '/' -%}{%- assign u2 = item.url | append: '.html' -%}
+          {%- assign active = false -%}{%- if page.url == item.url or page.url == u1 or page.url == u2 -%}{%- assign active = true -%}{%- endif %}
+      <li class="rl-item{% if active %} is-here{% endif %}{% if item.ch %} is-ch{% endif %}"><a href="{{ item.url | relative_url }}" data-path="{{ item.url }}"{% if active %} aria-current="page"{% endif %}><span class="rl-n">{{ item.n }}</span><span class="rl-t">{{ item.title }}</span>{% if item.ch %}<span class="rl-meter" aria-hidden="true"><i></i><i></i><i></i><i></i></span>{% endif %}</a>{% if active and item.ch %}<ol class="rl-toc" id="rlToc"></ol>{% endif %}</li>
+        {%- endif -%}
+      {%- endfor %}
+    </ol>
+    <div class="rl-foot">
+      <svg class="runcurve" id="rlCurve" viewBox="0 0 200 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <div class="rl-stat"><span id="rlCount">0/{{ chapters.size }} read</span><button class="btn-reset" id="rlReset" type="button">Reset progress</button></div>
+      <a class="rl-gh" href="{{ site.repo }}" rel="noopener">Source on GitHub ↗</a>
+    </div>
+  </nav>
+  <div class="scrim" id="scrim" hidden></div>
+
+  <main id="main" class="page" data-path="{{ page.url }}">
+    {%- if is_chapter %}
+    <header class="ch-head">
+      <div class="ch-eyebrow"><a class="crumb" href="{{ '/' | relative_url }}">Contents</a><span class="ch-part">{{ page_part }}</span></div>
+      <div class="ch-id">
+        <span class="ch-num" aria-hidden="true">{{ page_n }}</span>
+        <div class="ch-sched" id="chSched" aria-hidden="true"></div>
+        <span class="ch-lab"><b>Chapter {{ page_n }}</b><span id="chLr">step {{ page_n }} of {{ chapters.size | minus: 1 }}</span></span>
+      </div>
+    </header>
+    {%- elsif page.wide and is_home == false %}
+    <header class="ch-head tool-head">
+      <div class="ch-eyebrow"><a class="crumb" href="{{ '/' | relative_url }}">Contents</a><span class="ch-part">{{ page_part }}</span></div>
+    </header>
+    {%- endif %}
+
+    <article class="prose" id="content" data-n="{{ page_n }}">
+      {%- if is_chapter %}
+      <div class="ch-meta">
+        <span><b>~{{ minutes }}</b> min read</span>
+        {%- if n_algos > 0 %}<span><b>{{ n_algos }}</b> algorithm plate{% if n_algos > 1 %}s{% endif %}</span>{% endif %}
+        {%- if n_labs > 0 %}<span><b>{{ n_labs }}</b> live lab{% if n_labs > 1 %}s{% endif %}</span>{% endif %}
+        {%- if n_code > 0 %}<span><b>{{ n_code }}</b> code block{% if n_code > 1 %}s{% endif %}</span>{% endif %}
+        <span>updated {{ site.updated }}</span>
+      </div>
+      {%- endif %}
+      {{ content }}
+      {%- if is_chapter %}{% include related.html %}{% endif %}
+    </article>
+
+    {%- if is_chapter %}
+    <div class="ch-end">
+      <button class="mark-read" id="markRead" type="button" aria-pressed="false"><span class="mr-box" aria-hidden="true"></span><span class="mr-t">Mark chapter as read</span></button>
+      <span class="ch-end-note">Also set automatically once every section has scrolled past.</span>
+    </div>
+    {%- endif %}
+
+    {%- if cur_idx > 0 %}
+    {%- assign prev_idx = cur_idx | minus: 1 -%}{%- assign next_idx = cur_idx | plus: 1 %}
+    <nav class="pager" aria-label="Previous and next">
+      {%- if prev_idx >= 0 %}{% assign pp = linear[prev_idx] %}
+      <a class="pg pg-prev" href="{{ pp.url | relative_url }}"><span class="pg-dir">← previous</span><span class="pg-t">{{ pp.title }}</span></a>
+      {%- endif %}
+      {%- if next_idx < linear.size %}{% assign q = linear[next_idx] %}
+      <a class="pg pg-next" href="{{ q.url | relative_url }}"><span class="pg-dir">next →</span><span class="pg-t">{{ q.title }}</span></a>
+      {%- endif %}
+    </nav>
+    {%- endif %}
+
+    <footer class="colophon">
+      <p><strong>{{ site.title }}</strong> · Edition of {{ site.edition }} · <a href="{{ site.repo }}" rel="noopener">GitHub</a> · <a href="{{ '/llms.txt' | relative_url }}">llms.txt</a> · <a href="{{ '/assets/data/techniques.json' | relative_url }}">techniques.json</a> · <a href="https://divine-benevolence.github.io/" rel="noopener">More guides at divine-benevolence.github.io ↗</a></p>
+      <p class="colo-type">Set in Newsreader, Bricolage Grotesque &amp; JetBrains Mono. Code blocks with printed output were run before publishing; quoted figures carry a source and a date. Corrections welcome as issues or pull requests.</p>
+    </footer>
+  </main>
+
+  <div class="palette" id="palette" role="dialog" aria-modal="true" aria-label="Search" hidden>
+    <div class="pal-box">
+      <div class="pal-input">
+        <span class="pal-prompt" aria-hidden="true">⌕</span>
+        <input type="text" id="palInput" placeholder="Search chapters, sections, techniques, recipes, labs…" autocomplete="off" spellcheck="false" aria-label="Search">
+        <kbd>esc</kbd>
+      </div>
+      <ol class="pal-results" id="palResults" role="listbox"></ol>
+      <div class="pal-foot"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>↵</kbd> open</span><span class="pal-tip">try “ZeRO-3”, “warmup”, “GRPO”, “loss scaling”, “QAD”</span></div>
+    </div>
+  </div>
+
+  <script>window.TR = { base: "{{ site.baseurl }}", path: "{{ page.url }}", n: "{{ page_n }}", part: {{ page_part | jsonify }}, title: {{ page_nav_title | jsonify }}, home: {{ is_home }}, chapter: {{ is_chapter }}, chapters: {{ chapters | map: "n" | jsonify }}, paths: {{ chapters | map: "url" | jsonify }}, titles: {{ chapters | map: "title" | jsonify }} };</script>
+  <script src="{{ '/assets/js/tr-core.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/js/tr-ui.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/js/tr-figs.js' | relative_url }}" defer></script>
+  <script src="{{ '/assets/js/tr-labs.js' | relative_url }}" defer></script>
+</body>
+</html>

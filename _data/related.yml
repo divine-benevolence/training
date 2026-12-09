@@ -1,0 +1,52 @@
+# Companion guides by the same author. A chapter lists the ones it relates to in front matter:
+#   related:
+#     - { id: lm-dist, why: "One sentence on what the reader will find there." }
+lm:          { name: "Language Modelling",              url: "https://divine-benevolence.github.io/language-modelling/", site: true, about: "From tokens to the frontier: how LLMs are built, trained, compressed and served" }
+lm-data:     { name: "LM · Data for LLMs & VLMs",       url: "https://divine-benevolence.github.io/language-modelling/09_data_for_llms.html", site: true, about: "Corpora, filtering, deduplication and mixtures" }
+lm-pretrain: { name: "LM · Pre-Training at Scale",      url: "https://divine-benevolence.github.io/language-modelling/10_pretraining_at_scale.html", site: true, about: "The pre-training run from the model's side" }
+lm-optim:    { name: "LM · Optimizers & Losses",        url: "https://divine-benevolence.github.io/language-modelling/11_optimizers_and_loss_functions.html", site: true, about: "Adam, Muon and the losses used for LLMs" }
+lm-mid:      { name: "LM · Mid-Training",               url: "https://divine-benevolence.github.io/language-modelling/12_mid_training.html", site: true, about: "Annealing, long context and domain upsampling" }
+lm-ft:       { name: "LM · Fine-Tuning & Adaptation",   url: "https://divine-benevolence.github.io/language-modelling/13_finetuning_and_adaptation.html", site: true, about: "SFT, instruction tuning and continued pre-training" }
+lm-peft:     { name: "LM · PEFT: LoRA & Variants",      url: "https://divine-benevolence.github.io/language-modelling/14_peft_lora_and_variants.html", site: true, about: "LoRA and its descendants for LLM fine-tuning" }
+lm-align:    { name: "LM · Alignment & RL",             url: "https://divine-benevolence.github.io/language-modelling/15_alignment_rlhf_and_beyond.html", site: true, about: "RLHF, DPO and RL with verifiable rewards" }
+lm-dtypes:   { name: "LM · Data Types & Precision",     url: "https://divine-benevolence.github.io/language-modelling/19_data_types_and_precision.html", site: true, about: "FP32 to FP4 from the LLM side" }
+lm-kd:       { name: "LM · Distillation & QAD",         url: "https://divine-benevolence.github.io/language-modelling/23_knowledge_distillation.html", site: true, about: "Distilling language models, on-policy KD and QAD" }
+lm-gpu:      { name: "LM · GPU Architecture",           url: "https://divine-benevolence.github.io/language-modelling/24_gpu_architecture.html", site: true, about: "SMs, tensor cores, memory hierarchy and the roofline" }
+lm-cuda:     { name: "LM · CUDA & Kernels",             url: "https://divine-benevolence.github.io/language-modelling/25_cuda_and_kernel_development.html", site: true, about: "Writing and tuning kernels, Triton, FlashAttention" }
+lm-dist:     { name: "LM · Distributed Training",       url: "https://divine-benevolence.github.io/language-modelling/26_distributed_training.html", site: true, about: "The parallelism zoo from the LLM side" }
+lm-hf:       { name: "LM · Hugging Face Ecosystem",     url: "https://divine-benevolence.github.io/language-modelling/28_huggingface_ecosystem.html", site: true, about: "transformers, datasets, PEFT, TRL, accelerate" }
+lm-eval:     { name: "LM · Evaluation & Benchmarks",    url: "https://divine-benevolence.github.io/language-modelling/30_evaluation_and_benchmarks.html", site: true, about: "Evaluating language models without fooling yourself" }
+lm-scaling:  { name: "LM · Scaling Laws",               url: "https://divine-benevolence.github.io/language-modelling/32_scaling_laws.html", site: true, about: "Kaplan, Chinchilla and what came after" }
+lm-moe:      { name: "LM · Mixture of Experts",         url: "https://divine-benevolence.github.io/language-modelling/33_mixture_of_experts.html", site: true, about: "Routing, load balance and serving MoE models" }
+lm-reason:   { name: "LM · Reasoning Models",           url: "https://divine-benevolence.github.io/language-modelling/35_reasoning_models.html", site: true, about: "How reasoning models are built and what RL changes" }
+q:           { name: "Quantization 101",                url: "https://divine-benevolence.github.io/quantization/", site: true, about: "The companion book on quantization" }
+q-qat:       { name: "Quantization · QAT Foundations",  url: "https://divine-benevolence.github.io/quantization/12_qat_foundations.html", site: true, about: "Fake quantization, STE, LSQ and PACT in depth" }
+q-qad:       { name: "Quantization · QAD",              url: "https://divine-benevolence.github.io/quantization/13_quantization_aware_distillation.html", site: true, about: "Quantization-aware distillation in depth" }
+q-cnnqat:    { name: "Quantization · CNN QAT Recipes",  url: "https://divine-benevolence.github.io/quantization/19_cnn_qat_practice.html", site: true, about: "QAT recipes for convolutional networks" }
+q-fp8:       { name: "Quantization · FP8 & FP4",        url: "https://divine-benevolence.github.io/quantization/29_fp8_and_fp4.html", site: true, about: "FP8 and FP4 formats and their scaling" }
+q-qft:       { name: "Quantization · Fine-Tuning Quantized Models", url: "https://divine-benevolence.github.io/quantization/32_quantized_finetuning.html", site: true, about: "QLoRA and friends from the quantization side" }
+q-handsqat:  { name: "Quantization · Hands-On QAT",     url: "https://divine-benevolence.github.io/quantization/44_handson_qat.html", site: true, about: "QAT from scratch, end to end" }
+mo:          { name: "Model Optimization Atlas",        url: "https://divine-benevolence.github.io/model-optimization/", site: true, about: "99 techniques for smaller, faster, cheaper networks" }
+mo-qat:      { name: "Model Opt · QAT",                 url: "https://divine-benevolence.github.io/model-optimization/10_qat.html", site: true, about: "QAT as one technique among 99" }
+mo-kd:       { name: "Model Opt · Distillation & QAD",  url: "https://divine-benevolence.github.io/model-optimization/11_distillation.html", site: true, about: "Every distillation family and QAD" }
+mo-lora:     { name: "Model Opt · LoRA & QLoRA",        url: "https://divine-benevolence.github.io/model-optimization/12_lora_peft.html", site: true, about: "Adapters and quantized bases" }
+mo-sparse:   { name: "Model Opt · Sparsity Patterns",   url: "https://divine-benevolence.github.io/model-optimization/13_sparsity.html", site: true, about: "Unstructured, N:M and block sparsity" }
+mo-prune:    { name: "Model Opt · Pruning",             url: "https://divine-benevolence.github.io/model-optimization/14_pruning.html", site: true, about: "Magnitude, movement, SparseGPT, Wanda and expert pruning" }
+mo-formats:  { name: "Model Opt · Number Formats",      url: "https://divine-benevolence.github.io/model-optimization/02_number_formats.html", site: true, about: "Every number format from INT4 to posits" }
+chips:       { name: "Chips 101",                       url: "https://divine-benevolence.github.io/chips/", site: true, about: "Transistors to accelerators, memory, interconnects and number formats" }
+chips-gpu:   { name: "Chips · GPUs",                    url: "https://divine-benevolence.github.io/chips/15_gpus.html", site: true, about: "How GPUs are built" }
+chips-icx:   { name: "Chips · Buses & Interconnects",   url: "https://divine-benevolence.github.io/chips/12_buses_and_interconnects.html", site: true, about: "PCIe, NVLink, InfiniBand and the fabric between chips" }
+chips-mem:   { name: "Chips · Memory Wall & Bandwidth", url: "https://divine-benevolence.github.io/chips/11_memory_wall_and_bandwidth.html", site: true, about: "Why bandwidth, not FLOPs, so often sets the pace" }
+chips-fmt:   { name: "Chips · Number Formats Deep Dive", url: "https://divine-benevolence.github.io/chips/23_number_formats_deep_dive.html", site: true, about: "Floating point from the silicon side" }
+inference:   { name: "Inference",                       url: "https://divine-benevolence.github.io/inference/",          site: true,  about: "Notes, techniques and recommendations on HPC AI inference" }
+nvidia:      { name: "NVIDIA 101",                      url: "https://divine-benevolence.github.io/nvidia/",             site: true,  about: "The NVIDIA stack" }
+vision:      { name: "Vision",                          url: "https://divine-benevolence.github.io/vision/",             site: true,  about: "Computer vision with machine learning" }
+models:      { name: "Models",                          url: "https://divine-benevolence.github.io/models/",             site: true,  about: "Model architectures summarised across generations" }
+evals:       { name: "Evals 101",                       url: "https://divine-benevolence.github.io/evals/",              site: true,  about: "Evaluating models" }
+metrics:     { name: "Metrics 101",                     url: "https://divine-benevolence.github.io/metrics/",            site: true,  about: "The metrics used to measure models" }
+math:        { name: "Math 101",                        url: "https://divine-benevolence.github.io/math/",               site: true,  about: "The mathematics underneath machine learning" }
+pytorch:     { name: "PyTorch Essentials",              url: "https://divine-benevolence.github.io/pytorch-essentials/", site: true,  about: "PyTorch 101" }
+jax:         { name: "JAX Essentials",                  url: "https://github.com/divine-benevolence/jax-essentials",     site: false, about: "JAX 101" }
+huggingface: { name: "Hugging Face 101",                url: "https://github.com/divine-benevolence/huggingface",        site: false, about: "The Hugging Face ecosystem" }
+networking:  { name: "Networking 101",                  url: "https://github.com/divine-benevolence/networking",         site: false, about: "Networking" }
+code:        { name: "ML Coding 101",                   url: "https://divine-benevolence.github.io/code/",               site: true,  about: "Machine-learning coding" }

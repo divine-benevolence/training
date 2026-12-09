@@ -1,0 +1,26 @@
+---
+layout: null
+permalink: /assets/data/techniques.json
+---
+{
+  "title": {{ site.title | jsonify }},
+  "edition": {{ site.edition | jsonify }},
+  "url": {{ site.url | append: site.baseurl | jsonify }},
+  "scales": {
+    "mat": { "1": "research", "2": "emerging (used in some production runs)", "3": "production (standard practice)" },
+    "scale": "smallest setting where the technique matters: any | 1 GPU | 1 node | multi-node",
+    "recipe.status": "reported = values stated by the cited source; starting point = a common default to tune from, not a measured optimum"
+  },
+  "families": {{ site.data.families | jsonify }},
+  "techniques": [
+{%- for t in site.data.techniques %}
+    { "id": {{ t.id | jsonify }}, "name": {{ t.name | jsonify }}, "family": {{ t.fam | jsonify }}, "chapter": {{ t.ch | jsonify }}, "url": {{ site.url | append: site.baseurl | append: "/" | append: t.ch | append: ".html#t-" | append: t.id | jsonify }}, "year": {{ t.year | jsonify }}, "maturity": {{ t.mat | jsonify }}, "scale": {{ t.scale | jsonify }}, "what": {{ t.what | jsonify }}, "when": {{ t.when | jsonify }}, "cost": {{ t.cost | jsonify }}, "tools": {{ t.tools | jsonify }}, "source": {{ t.ref | jsonify }}, "source_url": {{ t.url | jsonify }} }{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+  ],
+  "recipes": [
+{%- for r in site.data.recipes %}
+    { "id": {{ r.id | jsonify }}, "name": {{ r.name | jsonify }}, "kind": {{ r.kind | jsonify }}, "status": {{ r.status | jsonify }}, "chapter": {{ r.ch | jsonify }}, "model": {{ r.model | jsonify }}, "hardware": {{ r.hw | jsonify }}, "hyperparameters": {{ r.hp | jsonify }}, "notes": {{ r.notes | jsonify }}, "source": {{ r.src | jsonify }}, "source_url": {{ r.url | jsonify }} }{% unless forloop.last %},{% endunless %}
+{%- endfor %}
+  ],
+  "labs": {{ site.data.labs | jsonify }}
+}
