@@ -56,6 +56,7 @@ PPO (Chapter 29) needs a value network as large as the policy to estimate advant
 
 Correct answers in a group that mostly fails get large positive advantages; wrong answers in a group that mostly succeeds get large negative ones. Here is GRPO end to end on a task with a verifiable reward — a small network must output (a + b) mod 10 and is rewarded only for the right digit:
 
+<!-- check: rtol=0.1 -->
 ```python
 import torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)
