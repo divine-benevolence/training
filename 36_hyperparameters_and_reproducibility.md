@@ -87,18 +87,19 @@ def run(width, lr, mup, steps=200):
     else:
         groups = [{"params": m.parameters(), "lr": lr}]
     opt = torch.optim.Adam(groups)
-    g = torch.Generator().manual_seed(2)
-    for _ in range(steps):
+    g, tail = torch.Generator().manual_seed(2), []
+    for s in range(steps):
         i = torch.randint(0, len(X), (128,), generator=g)
         out = m(X[i]) / (mult if mup else 1)                         # muP: output multiplier 1 / width multiplier
         loss = F.cross_entropy(out, Y[i])
         opt.zero_grad(); loss.backward(); opt.step()
-    with torch.no_grad():
-        out = m(X) / (mult if mup else 1)
-        return F.cross_entropy(out, Y).item()
+        if s >= steps - 50:
+            tail.append(loss.item())
+    return sum(tail) / len(tail)        # mean over the last 50 steps: one reading at a high lr is mostly luck
 
 lrs = [2.0 ** k for k in range(-13, -2)]
-print(f"{'final loss at lr = 2^k, k =':<29}" + " ".join(f"{k:>4}" for k in range(-13, -2)))
+print("mean training loss over the last 50 of 200 steps")
+print(f"{'lr = 2^k, k =':>27}" + " ".join(f"{k:>4}" for k in range(-13, -2)))
 for mup in (False, True):
     print("muP" if mup else "standard parametrization")
     for width in (64, 256, 1024):
@@ -108,18 +109,19 @@ for mup in (False, True):
 ```
 
 ```text
-final loss at lr = 2^k, k =   -13  -12  -11  -10   -9   -8   -7   -6   -5   -4   -3
+mean training loss over the last 50 of 200 steps
+              lr = 2^k, k = -13  -12  -11  -10   -9   -8   -7   -6   -5   -4   -3
 standard parametrization
-  width   64  best 2^-7    2.05 1.75 1.15 0.57 0.31 0.17 0.09 0.09 0.13 0.36 1.26
-  width  256  best 2^-8    1.30 0.72 0.37 0.17 0.06 0.03 0.04 0.17 0.15 0.64 2.06
-  width 1024  best 2^-9    0.41 0.21 0.08 0.02 0.01 0.05 0.04 0.09 0.44 1.70 2.25
+  width   64  best 2^-6    2.08 1.82 1.28 0.65 0.35 0.20 0.13 0.12 0.15 0.41 1.25
+  width  256  best 2^-8    1.41 0.81 0.41 0.20 0.08 0.04 0.07 0.17 0.25 0.75 2.09
+  width 1024  best 2^-9    0.45 0.24 0.11 0.04 0.01 0.05 0.08 0.13 0.38 1.68 2.08
 muP
-  width   64  best 2^-7    1.99 1.74 1.18 0.63 0.34 0.18 0.08 0.10 0.23 0.44 1.27
-  width  256  best 2^-6    1.97 1.69 1.00 0.50 0.25 0.10 0.03 0.02 0.10 0.18 0.36
-  width 1024  best 2^-7    1.97 1.69 0.97 0.49 0.24 0.08 0.03 0.03 0.06 0.11 0.27
+  width   64  best 2^-6    2.01 1.80 1.30 0.71 0.37 0.20 0.10 0.09 0.25 0.42 1.25
+  width  256  best 2^-6    2.00 1.76 1.15 0.57 0.29 0.13 0.05 0.04 0.13 0.22 0.47
+  width 1024  best 2^-6    2.00 1.76 1.13 0.54 0.27 0.11 0.04 0.04 0.11 0.13 0.28
 ```
 
-Read the rows as curves. Under the standard parametrization the best learning rate halves with every 4× of width (2⁻⁷ → 2⁻⁸ → 2⁻⁹) and the whole curve slides left: 2⁻⁴, harmless at width 64 (0.36), is near divergence at 1024 (1.70), and a learning rate tuned on the narrow model would be wrong for the wide one. Under µP the curves for widths 256 and 1024 almost coincide value for value (1.97, 1.69, 1.00 against 1.97, 1.69, 0.97, …) and the optimum stays at 2⁻⁷–2⁻⁶ — tuned on the small model, the learning rate is right for the large one. The drift in SP is gentle here because this MLP has a single width × width matrix; in a transformer, where nearly every matrix is width × width, it is larger. (Within this 200-step toy, the widest µP model is no better than the middle one; µP promises a stable optimum, and in real training wider µP models are reliably better at the transferred settings.)
+Read the rows as curves; each value is the training loss averaged over the last 50 steps, because at a high learning rate a single reading mostly records where an oscillation happened to stop. Under the standard parametrization the best learning rate falls as the model widens — 2⁻⁶ → 2⁻⁸ → 2⁻⁹, a factor of two to four for every 4× of width — and the whole curve slides left: 2⁻⁴, harmless at width 64 (0.41), is near divergence at 1024 (1.68), and a learning rate tuned on the narrow model would be wrong for the wide one. Under µP the curves for widths 256 and 1024 almost coincide value for value (2.00, 1.76, 1.15 against 2.00, 1.76, 1.13, …) and the optimum is 2⁻⁶ at every width — tuned on the small model, the learning rate is right for the large one. The drift in SP is gentle here because this MLP has a single width × width matrix; in a transformer, where nearly every matrix is width × width, it is larger. (Within this 200-step toy, the widest µP model is no better than the middle one; µP promises a stable optimum, and in real training wider µP models are reliably better at the transferred settings.)
 
 {% include tech.html id="mup" %}
 
