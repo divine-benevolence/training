@@ -1,0 +1,353 @@
+# The Runbook: concrete training recipes. Rendered by _includes/recipe.html and runbook.md.
+# status: "reported" = the values a paper or official recipe states (cite it);
+#         "starting point" = a common default to begin tuning from, not a measured optimum.
+# hp: ordered [key, value] pairs. ch: the chapter that explains the recipe.
+
+- id: cifar10-resnet
+  name: "ResNet on CIFAR-10, one GPU"
+  k: c1
+  kind: "CNN · image classification"
+  status: "starting point"
+  ch: 09_cnn_end_to_end
+  model: "ResNet-18 (CIFAR stem: 3×3 conv, no max-pool)"
+  hw: "1 GPU, minutes"
+  hp:
+    - ["optimizer", "SGD, momentum 0.9, Nesterov"]
+    - ["batch size", "512"]
+    - ["schedule", "OneCycle, peak lr 0.2 (or linear warmup 2 ep + cosine)"]
+    - ["weight decay", "5e-4 (not on BN/bias)"]
+    - ["epochs", "30–50 (≈ 94–95 % top-1)"]
+    - ["augmentation", "random crop 32 (pad 4) + h-flip"]
+    - ["label smoothing", "0.1"]
+    - ["precision", "BF16 autocast, channels_last"]
+    - ["extras", "torch.compile; EMA of weights"]
+  notes:
+    - "Classic reference (reported, He et al. 2016): lr 0.1, batch 128, wd 1e-4, momentum 0.9, ÷10 at 32k and 48k iterations, stop at 64k."
+    - "The speed-run frontier is far ahead: airbench reaches 94 % in 3.29 s on one A100 (reported, Jordan 2024)."
+  src: "He et al., 2016 (arXiv:1512.03385); Jordan, 2024 (arXiv:2404.00498)"
+  url: "https://arxiv.org/abs/2404.00498"
+
+- id: imagenet-resnet50
+  name: "ResNet-50 on ImageNet, large batch"
+  k: c1
+  kind: "CNN · image classification"
+  status: "reported"
+  ch: 08_batch_size_and_gradient_noise
+  model: "ResNet-50"
+  hw: "256 GPUs (P100) in 1 hour, as reported"
+  hp:
+    - ["optimizer", "SGD, momentum 0.9"]
+    - ["batch size", "8192 (32 per GPU)"]
+    - ["lr", "0.1 × batch/256 = 3.2"]
+    - ["warmup", "linear, 5 epochs"]
+    - ["schedule", "÷10 at epochs 30, 60, 80"]
+    - ["epochs", "90"]
+    - ["weight decay", "1e-4"]
+    - ["init trick", "γ = 0 in the last BN of each residual block"]
+    - ["result", "76.3 % top-1 at 8k (vs 76.4 % at 256)"]
+  notes:
+    - "The linear scaling rule holds up to ~8k here; beyond it accuracy falls without LARS-style per-layer scaling."
+    - "BN statistics are computed per GPU (32 images), not across the batch."
+  src: "Goyal et al., 2017 (arXiv:1706.02677)"
+  url: "https://arxiv.org/abs/1706.02677"
+
+- id: deit-b
+  name: "ViT-B (DeiT) on ImageNet-1k"
+  k: c6
+  kind: "Vision transformer"
+  status: "reported"
+  ch: 07_regularization
+  model: "DeiT-B (86 M)"
+  hw: "8 GPUs"
+  hp:
+    - ["optimizer", "AdamW, wd 0.05"]
+    - ["lr", "5e-4 × batch/512 (batch 1024)"]
+    - ["schedule", "5 ep warmup + cosine"]
+    - ["epochs", "300"]
+    - ["label smoothing", "0.1"]
+    - ["stochastic depth", "0.1"]
+    - ["augmentation", "RandAugment (m9, mstd 0.5), random erasing 0.25"]
+    - ["mixing", "Mixup 0.8, CutMix 1.0"]
+    - ["result", "81.8 % top-1"]
+  notes:
+    - "Without the heavy augmentation and regularisation a ViT-B overfits ImageNet-1k; with them it matches CNNs without extra data."
+  src: "Touvron et al., 2020 (arXiv:2012.12877)"
+  url: "https://arxiv.org/abs/2012.12877"
+
+- id: gpt2-124m
+  name: "GPT-2 (124 M) from scratch"
+  k: c2
+  kind: "LLM pre-training · small"
+  status: "reported"
+  ch: 24_pretraining_at_scale
+  model: "GPT-2 small: 12 layers, d=768, 12 heads, ctx 1024"
+  hw: "8×A100 or 8×H100, ~1.5 h for 10 B tokens"
+  hp:
+    - ["optimizer", "AdamW, β = (0.9, 0.95), wd 0.1"]
+    - ["peak lr", "6e-4"]
+    - ["warmup", "700 steps"]
+    - ["decay", "cosine to ~0 (or 10 % of peak)"]
+    - ["batch", "524,288 tokens (2¹⁹)"]
+    - ["tokens", "10 B (FineWeb), ≈ 19k steps"]
+    - ["grad clip", "1.0"]
+    - ["precision", "BF16 autocast, FlashAttention, torch.compile"]
+  notes:
+    - "llm.c reports this run matches the original GPT-2 124M on HellaSwag after 10 B FineWeb tokens — the data is better."
+    - "Speed-runs of the same model (Muon, FP8 head, value embeddings) now reach the 3.28 val-loss target in minutes."
+  src: "Karpathy, llm.c discussion #481 (2024)"
+  url: "https://github.com/karpathy/llm.c/discussions/481"
+
+- id: llama3-405b
+  name: "Llama 3.1 405B pre-training"
+  k: c2
+  kind: "LLM pre-training · frontier dense"
+  status: "reported"
+  ch: 24_pretraining_at_scale
+  model: "405 B dense, 126 layers, d=16384, GQA (8 KV heads)"
+  hw: "up to 16,384 H100, 38–43 % BF16 MFU"
+  hp:
+    - ["optimizer", "AdamW"]
+    - ["peak lr", "8e-5, linear warmup 8,000 steps"]
+    - ["decay", "cosine to 8e-7 over 1.2 M steps"]
+    - ["batch", "4 M tok (seq 4k) → 8 M (seq 8k) at 252 M tok → 16 M at 2.87 T tok"]
+    - ["tokens", "≈ 15.6 T, then long-context and annealing phases"]
+    - ["parallelism", "TP 8 × CP × PP 16 × DP (FSDP)"]
+    - ["long context", "6 stages, 8k → 128k, ≈ 800 B tokens"]
+    - ["annealing", "final 40 M tokens, lr → 0, checkpoint averaging"]
+  notes:
+    - "During a 54-day snapshot there were 466 job interruptions, 419 of them unexpected (mostly GPU and HBM faults)."
+  src: "Meta, The Llama 3 Herd of Models, 2024 (arXiv:2407.21783)"
+  url: "https://arxiv.org/abs/2407.21783"
+
+- id: deepseek-v3
+  name: "DeepSeek-V3 pre-training (MoE, FP8)"
+  k: c2
+  kind: "LLM pre-training · frontier MoE"
+  status: "reported"
+  ch: 20_expert_parallelism_and_moe
+  model: "671 B total / 37 B active, 256 routed experts + 1 shared, MTP depth 1"
+  hw: "2,048 H800; 2.788 M GPU-hours in total"
+  hp:
+    - ["optimizer", "AdamW, β = (0.9, 0.95), wd 0.1"]
+    - ["lr", "warmup to 2.2e-4 over 2k steps; constant to 10 T tok; cosine to 2.2e-5 over 4.3 T"]
+    - ["batch", "3,072 → 15,360 sequences over the first 469 B tokens"]
+    - ["tokens", "14.8 T at seq 4k, then 32k and 128k extension"]
+    - ["precision", "FP8 E4M3 GEMMs, 1×128 / 128×128 scaling, FP32 promotion"]
+    - ["parallelism", "PP 16 (DualPipe) × EP 64 × ZeRO-1 DP, no TP"]
+    - ["balancing", "aux-loss-free bias, speed 0.001 (then 0 for the last 500 B)"]
+    - ["MTP weight", "0.3 for first 10 T tokens, then 0.1"]
+  notes:
+    - "Reported no irrecoverable loss spikes and no rollbacks during the run."
+  src: "DeepSeek-AI, 2024 (arXiv:2412.19437)"
+  url: "https://arxiv.org/abs/2412.19437"
+
+- id: nemotron3-nvfp4
+  name: "Nemotron 3 Super pre-training in NVFP4"
+  k: c5
+  kind: "LLM pre-training · FP4"
+  status: "reported"
+  ch: 34_low_precision_training
+  model: "120 B total / 12 B active hybrid MoE"
+  hw: "B200"
+  hp:
+    - ["precision", "NVFP4 in linear layers, BF16 mixed elsewhere"]
+    - ["optimizer", "AdamW"]
+    - ["peak lr", "4.5e-4"]
+    - ["schedule", "WSD: 200 B-token warmup, minus-sqrt decay over the final 5 T"]
+    - ["batch", "3,072 × 8,192 tokens"]
+    - ["tokens", "25 T (20 T broad + 5 T high-quality)"]
+  notes:
+    - "NVIDIA reports that switching to MXFP8 before the decay improved the loss curve but not downstream accuracy."
+  src: "NVIDIA Nemotron 3 Super training recipe docs (2026)"
+  url: "https://docs.nvidia.com/nemotron/0.1.0/nemotron/super3/pretrain.html"
+
+- id: muon-lm
+  name: "Muon for transformer pre-training"
+  k: c1
+  kind: "Optimizer recipe"
+  status: "reported"
+  ch: 04_optimizers
+  model: "Any decoder-only transformer"
+  hw: "any"
+  hp:
+    - ["Muon on", "2-D hidden weights (attention, MLP)"]
+    - ["AdamW on", "embeddings, LM head, norms, biases"]
+    - ["momentum", "0.95, Nesterov, 5 Newton–Schulz steps"]
+    - ["update scale", "× 0.2·√max(m, n) to match AdamW's update RMS"]
+    - ["lr / wd", "then reuse the AdamW recipe's lr and wd 0.1"]
+    - ["reported gain", "≈ 2× compute efficiency vs AdamW (Moonlight)"]
+  notes:
+    - "Without weight decay and the RMS matching, Muon's advantage shrinks at scale (Moonshot)."
+    - "Kimi K2 adds QK-Clip (rescale W_q, W_k when a head's max logit exceeds τ) — 15.5 T tokens with no loss spike."
+  src: "Liu et al., 2025 (arXiv:2502.16982); Kimi Team, 2025 (arXiv:2507.20534)"
+  url: "https://arxiv.org/abs/2502.16982"
+
+- id: sft-full
+  name: "Full SFT of an 8 B model (Tülu 3)"
+  k: c5
+  kind: "Post-training · SFT"
+  status: "reported"
+  ch: 27_supervised_fine_tuning
+  model: "Llama-3.1-8B base"
+  hw: "1 node of 8×H100 (FSDP / ZeRO-3)"
+  hp:
+    - ["lr", "5e-6 (2e-6 for 70 B)"]
+    - ["schedule", "linear decay, warmup ratio 0.03"]
+    - ["epochs", "2"]
+    - ["batch", "128 sequences"]
+    - ["max length", "4,096"]
+    - ["loss", "assistant tokens only; summed over tokens, not averaged per sequence"]
+  notes:
+    - "Data curation was the dominant lever in Tülu 3; the hyperparameters are deliberately conservative."
+  src: "Lambert et al., 2024 (arXiv:2411.15124)"
+  url: "https://arxiv.org/abs/2411.15124"
+
+- id: lora-sft
+  name: "LoRA / QLoRA fine-tune"
+  k: c3
+  kind: "Post-training · PEFT"
+  status: "starting point"
+  ch: 28_peft
+  model: "7–70 B decoder"
+  hw: "1 GPU (QLoRA up to 70 B on 80 GB)"
+  hp:
+    - ["rank r / α", "16 / 32 (QLoRA paper: 64 / 16)"]
+    - ["targets", "all linear layers (q,k,v,o,gate,up,down)"]
+    - ["dropout", "0.05"]
+    - ["lr", "1e-4 – 2e-4 (≈ 10× full fine-tuning)"]
+    - ["schedule", "cosine or constant, warmup 3 %"]
+    - ["epochs", "1–3"]
+    - ["QLoRA base", "NF4 + double quant, BF16 compute, paged AdamW"]
+  notes:
+    - "QLoRA reported: lr 2e-4 (7–13 B) and 1e-4 (33–65 B), batch 16, max grad-norm 0.3, constant schedule."
+    - "Targeting only q,v (the original LoRA paper) under-performs all-linear on most tasks."
+  src: "Hu et al., 2021 (arXiv:2106.09685); Dettmers et al., 2023 (arXiv:2305.14314)"
+  url: "https://arxiv.org/abs/2305.14314"
+
+- id: dpo
+  name: "DPO after SFT"
+  k: c5
+  kind: "Post-training · preference"
+  status: "starting point"
+  ch: 29_preference_optimization
+  model: "SFT checkpoint as policy and reference"
+  hw: "1 node"
+  hp:
+    - ["β", "0.1 (standard DPO)"]
+    - ["lr", "5e-7 – 1e-6"]
+    - ["epochs", "1 (rarely more)"]
+    - ["batch", "64–128 pairs"]
+    - ["schedule", "linear decay, warmup 10 %"]
+    - ["reference", "frozen SFT model or precomputed log-probs"]
+  notes:
+    - "Tülu 3 (reported) used length-normalised DPO with β = 5, lr 5e-7 (8 B), batch 128, one epoch."
+    - "Watch chosen-response log-probs: if both chosen and rejected fall, the model is drifting off-distribution."
+  src: "Rafailov et al., 2023 (arXiv:2305.18290); Lambert et al., 2024 (arXiv:2411.15124)"
+  url: "https://arxiv.org/abs/2305.18290"
+
+- id: dapo
+  name: "RL with verifiable rewards (DAPO)"
+  k: c5
+  kind: "Post-training · RL for reasoning"
+  status: "reported"
+  ch: 30_rl_for_reasoning
+  model: "Qwen2.5-32B base"
+  hw: "multi-node (verl)"
+  hp:
+    - ["algorithm", "GRPO-style group advantages, no value model"]
+    - ["prompts × samples", "512 prompts × 16 responses per step"]
+    - ["updates", "mini-batch 512 → 16 gradient steps per rollout"]
+    - ["lr", "1e-6, constant after a short warmup"]
+    - ["clip", "ε_low 0.2, ε_high 0.28 (clip-higher)"]
+    - ["KL penalty", "none"]
+    - ["loss aggregation", "token-level over the group"]
+    - ["max response", "20,480 tokens with a 4,096-token overlong penalty zone"]
+    - ["result", "50 on AIME 2024"]
+  notes:
+    - "DeepSeekMath's original GRPO (reported): lr 1e-6, KL β 0.04, 64 samples per question, batch 1,024."
+  src: "Yu et al., 2025 (arXiv:2503.14476); Shao et al., 2024 (arXiv:2402.03300)"
+  url: "https://arxiv.org/abs/2503.14476"
+
+- id: kd-classic
+  name: "Logit distillation (classifier)"
+  k: c4
+  kind: "Distillation"
+  status: "starting point"
+  ch: 31_distillation_for_llms
+  model: "teacher → smaller student, same label space"
+  hw: "any"
+  hp:
+    - ["loss", "α·T²·KL(p_T ‖ q_T) + (1 − α)·CE(y, q)"]
+    - ["temperature T", "2–4"]
+    - ["α", "0.5–0.9"]
+    - ["optimizer / lr", "the student's normal recipe"]
+    - ["teacher", "eval mode, no dropout, no label smoothing"]
+  notes:
+    - "The T² factor keeps soft-target gradients on the same scale as the hard-label term as T changes (Hinton et al.)."
+    - "For LLMs with a shared tokenizer, use T = 1 and KL only; on-policy samples beat fixed data for reasoning."
+  src: "Hinton, Vinyals & Dean, 2015 (arXiv:1503.02531)"
+  url: "https://arxiv.org/abs/1503.02531"
+
+- id: qat-cnn
+  name: "INT8 QAT for a CNN"
+  k: c3
+  kind: "Training for deployment · QAT"
+  status: "reported"
+  ch: 32_quantization_aware_training
+  model: "MobileNetV2 (PyTorch tutorial)"
+  hw: "1 GPU"
+  hp:
+    - ["start from", "converged FP32 checkpoint, conv+BN+ReLU fused"]
+    - ["weights", "INT8 symmetric, per-channel"]
+    - ["activations", "UINT8/INT8 affine, per-tensor, moving-average observers"]
+    - ["epochs", "8 short epochs of fine-tuning"]
+    - ["optimizer", "SGD, lr 1e-4"]
+    - ["freeze observers", "after epoch 3"]
+    - ["freeze BN stats", "after epoch 2"]
+  notes:
+    - "Freeze BN statistics late so BN folding sees stable values; freeze observers so ranges stop moving and the weights adapt to them."
+    - "General starting point beyond the tutorial: ~10 % of the original schedule at the final FP32 learning rate."
+  src: "PyTorch static quantization tutorial; Krishnamoorthi, 2018 (arXiv:1806.08342)"
+  url: "https://arxiv.org/abs/1806.08342"
+
+- id: qad-llm
+  name: "QAD for an NVFP4 / INT4 LLM"
+  k: c3
+  kind: "Training for deployment · QAD"
+  status: "starting point"
+  ch: 33_quantization_aware_distillation
+  model: "post-trained BF16 LLM (teacher) → same model, fake-quantised (student)"
+  hw: "1–8 nodes"
+  hp:
+    - ["init", "PTQ-calibrated student (scales from a calibration pass)"]
+    - ["teacher", "the BF16 model, frozen, same tokenizer"]
+    - ["loss", "KL(teacher ‖ student) on logits, T = 1, no next-token CE"]
+    - ["data", "prompts and responses like the post-training mix (or teacher generations)"]
+    - ["lr", "small, ~1e-6 – 1e-5, cosine (order of magnitude)"]
+    - ["tokens", "≪ pre-training: millions to a few billion"]
+    - ["precision", "BF16 master weights; fake-quant W (+ A) in the forward"]
+  notes:
+    - "NVIDIA (reported) finds QAD recovers NVFP4 accuracy close to BF16 for models after SFT and RL, where task-loss QAT struggles, and is robust to the data used."
+    - "Values in this card are orders of magnitude to start from, not the paper's exact settings."
+  src: "NVIDIA, 2026 (arXiv:2601.20088)"
+  url: "https://arxiv.org/abs/2601.20088"
+
+- id: fp8-te
+  name: "FP8 training with Transformer Engine"
+  k: c5
+  kind: "Low-precision training"
+  status: "starting point"
+  ch: 34_low_precision_training
+  model: "transformer on Hopper / Blackwell"
+  hw: "H100, H200, B200"
+  hp:
+    - ["format", "HYBRID: E4M3 forward, E5M2 gradients"]
+    - ["scaling (Hopper)", "per-tensor delayed (amax history) or current scaling"]
+    - ["scaling (Blackwell)", "MXFP8 block scaling (32 elements, E8M0)"]
+    - ["keep in BF16", "embeddings, LM head, norms, softmax/attention core"]
+    - ["master weights", "FP32; optimizer states FP32"]
+    - ["validate", "short BF16 vs FP8 A/B run, compare loss to 0.5 %"]
+  notes:
+    - "MXFP8 needs scale factors rounded up (towards +∞) to match BF16 in pre-training, per NVIDIA's recipe study."
+  src: "Micikevicius et al., 2022 (arXiv:2209.05433); Mishra et al., 2025 (arXiv:2506.08027)"
+  url: "https://arxiv.org/abs/2506.08027"
