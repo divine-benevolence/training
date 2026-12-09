@@ -19,6 +19,7 @@ This last chapter surveys what is changing as of late 2026, with two small exper
 
 A frontier run already needs more power than one site can supply — Gemini Ultra was trained on TPU pods in several data centres — and the bandwidth between sites is orders of magnitude lower than NVLink or InfiniBand within one. Synchronous data parallelism, which all-reduces gradients every step (Chapter 16), cannot span such links. **DiLoCo** (Douillard et al., 2023) synchronises rarely instead: each worker (a whole cluster, in practice) takes H inner AdamW steps on its own data; then the difference between the starting weights and the average of the workers' weights is treated as an *outer gradient*, applied by an outer Nesterov-momentum optimizer. Simulated with four workers:
 
+<!-- check: rtol=0.1 -->
 ```python
 import copy, torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)

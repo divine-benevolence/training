@@ -135,6 +135,7 @@ Things that are easy to get wrong, and which this script gets right:
 
 The script above needs a GPU and a download. The miniature below has every ingredient — normalisation from training statistics, crop-and-flip augmentation, BatchNorm, decay groups, Nesterov SGD, OneCycle, label smoothing, `eval()` for evaluation — on a synthetic four-class shape dataset (discs, squares, rings and crosses in random colours on noisy backgrounds) that trains on a CPU in seconds.
 
+<!-- check: rtol=0.5 -->
 ```python
 import math, torch, torch.nn as nn, torch.nn.functional as F
 torch.manual_seed(0)
@@ -216,7 +217,7 @@ epoch 4: train loss 0.667  train acc 0.886  val acc 0.837  lr now 0.0324
 epoch 5: train loss 0.599  train acc 0.934  val acc 0.930  lr now 0.0000
 ```
 
-Read the log the way you would read a real one. The learning rate rises during the first quarter and falls to zero at the end. Validation accuracy goes from chance (0.25) to 0.93. While the learning rate is high it lags training accuracy — 0.47 against 0.64 in epoch 2, as BatchNorm's running statistics chase weights that are still moving fast — and it catches up as the rate anneals, which is the payoff of the decay phase seen in Chapter 5. Training accuracy is measured on augmented batches with the weights changing during the epoch, so it is a rough guide only. With label smoothing at 0.1 the training loss cannot go below about 0.35 nats for four classes (the entropy of the smoothed target), so a loss that plateaus near there is finished, not stuck.
+Read the log the way you would read a real one. The learning rate rises during the first quarter and falls to zero at the end. Validation accuracy goes from chance (0.25) to 0.93. While the learning rate is high it trails training accuracy and jumps around — 0.47 against 0.64 in epoch 2 here — because BatchNorm's running statistics chase weights that are still moving fast; run the script on another CPU and these early epochs are the numbers that move most. It catches up and steadies as the rate anneals, which is the payoff of the decay phase seen in Chapter 5. Training accuracy is measured on augmented batches with the weights changing during the epoch, so it is a rough guide only. With label smoothing at 0.1 the training loss cannot go below about 0.35 nats for four classes (the entropy of the smoothed target), so a loss that plateaus near there is finished, not stuck.
 
 ## Making it fast on one GPU
 

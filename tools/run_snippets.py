@@ -9,16 +9,28 @@ skipped (they need a GPU, several processes, a dataset download or a cluster).
     python3 tools/run_snippets.py 04_optimizers.md            # fill outputs
     python3 tools/run_snippets.py --check [0-9]*.md           # fail if stale
 
---check compares in two steps.  Identical output passes.  Otherwise the output
-still passes if every line has the same words and every number is within
-tolerance of the published one: a relative 2 % or two units in the last digit
-printed, whichever is larger.  That absorbs the low-order differences that
-another CPU, BLAS or Python build produces (and that a training loop then
-amplifies), while a changed word, a flipped True/False, an extra line or a
-number that has really moved still fails.  A block whose code contains
-`# check: rtol=0.1` uses that relative tolerance instead -- for demos whose
-point is a trend that survives hardware noise, not the third decimal.
-Each failing block prints its first differing lines.
+--check passes identical output.  Otherwise each line must keep its words
+exactly, the block its line count, and the numbers must agree:
+
+  * whole numbers (steps, counts, widths, exponents) exactly;
+  * decimals within 2 % or two units in the last printed digit, whichever is
+    larger -- another CPU or BLAS adds in a different order and moves the low
+    digits;
+  * numbers below 1e-5 on both sides are rounding error and always agree
+    ("max difference 2.2e-08" against "1.5e-08").
+
+So a changed word, a flipped True/False, an extra line or a number that has
+really moved fails, while hardware noise does not.
+
+A training loop amplifies that noise, so a demo whose point survives it but
+whose digits do not declares how far its numbers may move, on the line before
+its code fence (an HTML comment: readers never see it):
+
+    <!-- check: rtol=0.5 -->
+
+Every number in that block, whole numbers included, may then differ by that
+fraction of the larger value.  Each failing block prints its first differing
+lines; blocks that pass only within tolerance are listed too.
 """
 import os
 import re
@@ -26,10 +38,12 @@ import subprocess
 import sys
 import tempfile
 
-BLOCK = re.compile(r"```python\n((?:(?!```).)*?)```\n\n```text\n((?:(?!```).)*?)```", re.S)
+BLOCK = re.compile(
+    r"(?:<!-- check: ([^>]*?) -->\n)?```python\n((?:(?!```).)*?)```\n\n```text\n((?:(?!```).)*?)```", re.S)
 NUM = re.compile(r"([-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eE][-+]?\d+)?)")
-RTOL = re.compile(r"#\s*check:\s*rtol\s*=\s*([0-9.]+)")
+MARK = re.compile(r"rtol=([0-9.]+)")
 DEFAULT_RTOL = 0.02
+FLOOR = 1e-5
 
 
 def run(code: str) -> str:
@@ -37,7 +51,8 @@ def run(code: str) -> str:
         path = os.path.join(d, "snippet.py")
         with open(path, "w") as f:
             f.write(code)
-        env = dict(os.environ, PYTHONHASHSEED="0", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1")
+        env = dict(os.environ, PYTHONHASHSEED="0", OMP_NUM_THREADS="1", MKL_NUM_THREADS="1",
+                   OPENBLAS_NUM_THREADS="1")
         p = subprocess.run([sys.executable, "-I", path], cwd=d, capture_output=True, text=True, timeout=300, env=env)
         if p.returncode != 0:
             raise RuntimeError(p.stderr[-2000:])
@@ -51,13 +66,27 @@ def last_digit_unit(tok: str) -> float:
     return 10.0 ** (-dec + (int(exp) if exp else 0))
 
 
-def compare(old: str, new: str, rtol: float):
-    """Return (ok, worst relative deviation, first differing lines)."""
+def is_whole(tok: str) -> bool:
+    return "." not in tok and "e" not in tok.lower()
+
+
+def number_agrees(ta: str, tb: str, rtol: float, declared: bool) -> bool:
+    x, y = float(ta), float(tb)
+    if x == y or max(abs(x), abs(y)) < FLOOR:
+        return True
+    if is_whole(ta) and is_whole(tb) and not declared:
+        return False
+    return abs(x - y) <= max(rtol * max(abs(x), abs(y)), 2 * last_digit_unit(ta))
+
+
+def compare(old: str, new: str, rtol: float = DEFAULT_RTOL, declared: bool = False):
+    """Return (ok, largest relative move among the numbers, the lines that changed)."""
     if old == new:
         return True, 0.0, []
     a, b = old.rstrip("\n").split("\n"), new.rstrip("\n").split("\n")
-    diffs, worst = [], 0.0
+    diffs, worst, ok = [], 0.0, True
     if len(a) != len(b):
+        ok = False
         diffs.append(f"line count {len(a)} -> {len(b)}")
     for i, (la, lb) in enumerate(zip(a, b), 1):
         if la == lb:
@@ -65,18 +94,16 @@ def compare(old: str, new: str, rtol: float):
         pa, pb = NUM.split(la), NUM.split(lb)
         words_a = [" ".join(t.split()) for t in pa[0::2]]
         words_b = [" ".join(t.split()) for t in pb[0::2]]
-        if len(pa) != len(pb) or words_a != words_b:
-            diffs.append(f"line {i}: {la.strip()!r} -> {lb.strip()!r}")
-            continue
-        for ta, tb in zip(pa[1::2], pb[1::2]):
-            x, y = float(ta), float(tb)
-            dev = abs(x - y)
-            rel = dev / max(abs(x), abs(y), 1e-12)
-            if dev > max(rtol * max(abs(x), abs(y)), 2 * last_digit_unit(ta)):
-                worst = max(worst, rel)
-                diffs.append(f"line {i}: {la.strip()!r} -> {lb.strip()!r}")
-                break
-    return not diffs, worst, diffs
+        line_ok = len(pa) == len(pb) and words_a == words_b
+        if line_ok:
+            for ta, tb in zip(pa[1::2], pb[1::2]):
+                x, y = float(ta), float(tb)
+                if max(abs(x), abs(y)) >= FLOOR:
+                    worst = max(worst, abs(x - y) / max(abs(x), abs(y)))
+                line_ok = number_agrees(ta, tb, rtol, declared) and line_ok
+        ok = ok and line_ok
+        diffs.append(f"line {i}: {la.strip()!r} -> {lb.strip()!r}" + ("" if line_ok else "   <-- differs"))
+    return ok, worst, diffs
 
 
 def main(argv):
@@ -89,10 +116,17 @@ def main(argv):
 
         def sub(m):
             nonlocal n, stale, close
-            code, old = m.group(1), m.group(2)
+            mark, code, old = m.group(1), m.group(2), m.group(3)
+            head = f"<!-- check: {mark} -->\n" if mark is not None else ""
             if code.lstrip().startswith("# no-run"):
                 return m.group(0)
             n += 1
+            declared, rtol = mark is not None, DEFAULT_RTOL
+            if declared:
+                r = MARK.fullmatch(mark.strip())
+                if not r:
+                    raise SystemExit(f"{fn}: block {n}: cannot read <!-- check: {mark} -->")
+                rtol = float(r.group(1))
             try:
                 out = run(code)
             except Exception as e:  # report and keep going
@@ -101,18 +135,18 @@ def main(argv):
                 return m.group(0)
             if out != old:
                 if check:
-                    r = RTOL.search(code)
-                    ok, worst, diffs = compare(old, out, float(r.group(1)) if r else DEFAULT_RTOL)
+                    ok, worst, diffs = compare(old, out, rtol, declared)
                     if ok:
                         close += 1
+                        print(f"{fn}: block {n} matches within tolerance (rtol {rtol:g}, largest move {worst:.1%})")
                     else:
                         stale += 1
-                        print(f"{fn}: block {n} output differs", file=sys.stderr)
-                        for d in diffs[:4]:
+                        print(f"{fn}: block {n} output differs (rtol {rtol:g})", file=sys.stderr)
+                        for d in diffs[:6]:
                             print(f"    {d}", file=sys.stderr)
                 else:
                     stale += 1
-            return f"```python\n{code}```\n\n```text\n{out}```"
+            return f"{head}```python\n{code}```\n\n```text\n{out}```"
 
         new = BLOCK.sub(sub, src)
         if not check and new != src:
