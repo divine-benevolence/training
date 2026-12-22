@@ -6,7 +6,7 @@ wide: true
 
 # The Runbook
 
-> **The one-sentence version:** Everything you need open while you plan and babysit a training run — checklists that encode the failure modes of the previous forty chapters, four planners that turn a model and a cluster into memory, layout, token budget and days, and {{ site.data.recipes | size }} recipes with the hyperparameters published runs actually used.
+> **The one-sentence version:** Everything you need open while you plan and babysit a training run — checklists that encode the failure modes of the previous forty-two chapters, four planners that turn a model and a cluster into memory, layout, token budget and days, and {{ site.data.recipes | size }} recipes with the hyperparameters published runs actually used.
 
 Recipes marked **reported** reproduce what a paper or model card states; those marked **starting point** are defaults distilled from several sources, meant to be tuned. Every recipe links to its source and to the chapter that explains it.
 
@@ -88,6 +88,13 @@ Model and cluster in; memory, layout, token budget and wall-clock out. The same 
 
 <div class="recipes-grid">
 {%- assign ids = "sft-full,lora-sft,dpo,dapo,kd-classic" | split: "," -%}
+{%- for id in ids -%}{% include recipe.html id=id nolink=true %}{%- endfor -%}
+</div>
+
+### Multimodal and agents
+
+<div class="recipes-grid">
+{%- assign ids = "llava15,agentic-rl" | split: "," -%}
 {%- for id in ids -%}{% include recipe.html id=id nolink=true %}{%- endfor -%}
 </div>
 

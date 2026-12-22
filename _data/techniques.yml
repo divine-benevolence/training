@@ -441,3 +441,41 @@
     what: "Averages (or task-arithmetics) the weights of fine-tuned models from a shared base to combine skills without further training.",
     when: "Combining SFT/RL checkpoints, ensembling hyperparameter sweeps (model soups).", cost: "Free to try; only works within one linearly-connected basin.",
     tools: ["mergekit"], ref: "Wortsman et al., 2022 (arXiv:2203.05482); Ilharco et al., 2022 (arXiv:2212.04089)", url: "https://arxiv.org/abs/2203.05482" }
+
+# ---------------------------------------------------------------- Part VII — multimodal & agents
+- { id: projector-align, name: "Projector alignment (frozen towers)", sym: "Prj", fam: mm, ch: 40_multimodal_training, year: 2023, mat: 3, scale: any,
+    what: "Trains only the small MLP that maps vision-encoder features into the LLM's embedding space, on image–caption pairs, with the encoder and the LLM frozen.",
+    when: "The first stage of every encoder + projector VLM, before anything else is unfrozen.", cost: "Cheap: millions of parameters, one pass over 10⁵–10⁷ captions; skipping it lets a random projector damage the LLM.",
+    tools: ["LLaVA", "transformers LlavaForConditionalGeneration", "ms-swift"], ref: "Liu et al., 2023 (arXiv:2304.08485, 2310.03744)", url: "https://arxiv.org/abs/2310.03744" }
+- { id: cross-attn-adapter, name: "Cross-attention adapters (frozen LLM)", sym: "XA", fam: mm, ch: 40_multimodal_training, year: 2022, mat: 3, scale: multi-node,
+    what: "Inserts gated cross-attention layers into a frozen language model so text tokens attend to image features, without lengthening the text sequence.",
+    when: "When the text model must stay exactly as it was (Llama 3.2 Vision is a drop-in for the text model) or images are many and large.", cost: "Many new parameters; image features go through every adapter layer; heterogeneous layers complicate pipeline balance.",
+    tools: ["Llama 3.2 Vision", "open_flamingo"], ref: "Alayrac et al., 2022 (arXiv:2204.14198); Meta, 2024 (arXiv:2407.21783)", url: "https://arxiv.org/abs/2204.14198" }
+- { id: early-fusion, name: "Early-fusion multimodal pre-training", sym: "EF", fam: mm, ch: 40_multimodal_training, year: 2024, mat: 2, scale: multi-node,
+    what: "Trains one transformer from scratch on interleaved sequences of text tokens and image tokens in a shared vocabulary, with no separate encoder to align.",
+    when: "New foundation models that should read and generate any mix of modalities.", cost: "A full pre-training run; modality competition causes logit growth and divergence (QK-norm, z-loss needed).",
+    tools: ["Chameleon", "Megatron-Core"], ref: "Chameleon Team, 2024 (arXiv:2405.09818)", url: "https://arxiv.org/abs/2405.09818" }
+- { id: token-merge, name: "Visual token merging (pixel shuffle)", sym: "PS", fam: mm, ch: 40_multimodal_training, year: 2024, mat: 3, scale: any,
+    what: "Concatenates each 2×2 block of neighbouring patch features into one vector before the projector, cutting visual tokens by 4×.",
+    when: "Almost always at high resolution; resamplers (Q-Former, Perceiver) compress further to a fixed 32–64 tokens.", cost: "A wider projector input; small loss of fine detail, larger with stronger compression.",
+    tools: ["InternVL", "Qwen2-VL merger", "Idefics3"], ref: "Chen et al., 2024 (arXiv:2404.16821); Wang et al., 2024 (arXiv:2409.12191)", url: "https://arxiv.org/abs/2404.16821" }
+- { id: dynamic-res, name: "Native / dynamic resolution", sym: "DR", fam: mm, ch: 40_multimodal_training, year: 2023, mat: 3, scale: any,
+    what: "Keeps each image's aspect ratio and lets its token count follow its pixel count (2-D positions in the ViT), or tiles large images into encoder-sized crops plus a thumbnail.",
+    when: "Documents, charts, screenshots and any task with small text; pack variable-length images into fixed-length rows.", cost: "Token counts vary 10×; needs a max-pixels cap, packing and load balancing.",
+    tools: ["Qwen2-VL", "LLaVA-NeXT AnyRes", "NaViT"], ref: "Dehghani et al., 2023 (arXiv:2307.06304); Wang et al., 2024 (arXiv:2409.12191)", url: "https://arxiv.org/abs/2409.12191" }
+- { id: obs-masking, name: "Observation masking", sym: "Msk", fam: mm, ch: 41_agentic_training, year: 2025, mat: 3, scale: any,
+    what: "Excludes every token the environment wrote — tool results, command output, pages, simulated users — from the SFT loss and from the policy-gradient and KL terms.",
+    when: "Every agent SFT and agentic RL run.", cost: "Free; forgetting it teaches the model to invent tool output and destabilises RL.",
+    tools: ["verl multi-turn", "TRL", "SkyRL", "rLLM"], ref: "Jin et al., 2025 (arXiv:2503.09516)", url: "https://arxiv.org/abs/2503.09516" }
+- { id: traj-rft, name: "Rejection-sampled trajectory SFT", sym: "RFT", fam: mm, ch: 41_agentic_training, year: 2024, mat: 3, scale: 1 node,
+    what: "Runs a strong agent many times on tasks with checkable outcomes, keeps the trajectories the checker accepts, and fine-tunes on them.",
+    when: "Bootstrapping an agent before RL; the rejected trajectories train verifiers for test-time selection.", cost: "Rollouts of a strong model in real environments; data limited to tasks the teacher can solve.",
+    tools: ["SWE-Gym", "OpenHands", "SWE-smith"], ref: "Pan et al., 2024 (arXiv:2412.21139)", url: "https://arxiv.org/abs/2412.21139" }
+- { id: env-synthesis, name: "Synthetic tool environments", sym: "Env", fam: mm, ch: 41_agentic_training, year: 2025, mat: 2, scale: multi-node,
+    what: "Generates tools, tasks and simulated users at scale, rolls agents out in them, and keeps episodes that rubric-based judges accept.",
+    when: "Tool-use breadth beyond what real sandboxes can cover; mixed with real execution for coding and terminals.", cost: "Simulation can drift from real APIs; judges can be gamed; large rollout compute.",
+    tools: ["Kimi K2 pipeline", "τ-bench-style simulators"], ref: "Kimi Team, 2025 (arXiv:2507.20534)", url: "https://arxiv.org/abs/2507.20534" }
+- { id: multiturn-rl, name: "Multi-turn agentic RL", sym: "ARL", fam: mm, ch: 41_agentic_training, year: 2025, mat: 2, scale: multi-node,
+    what: "GRPO-style RL over whole trajectories in sandboxed environments: groups of attempts per task, an outcome reward from a checker, observation tokens masked.",
+    when: "After trajectory SFT, on tasks whose end state a program can check (tests, database state, exact answers).", cost: "Thousands of containers; long-tailed episodes force asynchronous training; reward hacking via the shell.",
+    tools: ["verl", "SkyRL", "rLLM", "slime", "AReaL"], ref: "Wei et al., 2025 (arXiv:2502.18449); Wang et al., 2025 (arXiv:2504.20073)", url: "https://arxiv.org/abs/2504.20073" }

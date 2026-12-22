@@ -151,5 +151,30 @@ ok(C.sqnrGauss(8, 4) > C.sqnrGauss(4, 4) + 20, 'SQNR grows ~6 dB per bit');
   ok(nv > t + 5, 'NVFP4 16-element scaling beats per-tensor FP4 on an outlier tensor: ' + nv.toFixed(1) + ' vs ' + t.toFixed(1));
 }
 
+// ---- Ch 40: visual tokens and the compute split, as printed in the chapter
+ok(C.imageTokens({ mode: 'fixed', fixed: 336, patch: 14 }) === 576, 'LLaVA-1.5: 336 px at patch 14 is 576 tokens');
+ok(C.imageTokens({ mode: 'native', w: 1344, h: 1008, patch: 14, merge: 2 }) === 1728, 'native 1344x1008 with 2x2 merge is 1,728 tokens');
+ok(C.imageTokens({ mode: 'native', w: 1920, h: 1080, patch: 14, merge: 2 }) === 2691, 'native 1920x1080 with 2x2 merge is 2,691 tokens');
+ok(C.imageTokens({ mode: 'tiles', w: 1344, h: 1008, patch: 14, merge: 2, tile: 448 }) === 1792, '3x2 tiles of 448 + thumbnail is 1,792 tokens');
+ok(C.videoTokens(64, 2, C.imageTokens({ mode: 'native', w: 448, h: 448, patch: 14, merge: 2 })) === 8192, '64 frames, pairs merged, 448 px: 8,192 tokens');
+near(C.vlmFlops(8e9, 0.6e9, 1728, 210, 2, true).vitShare, 0.21, 0.02, 'trained encoder is about a fifth of the FLOPs for one photo');
+ok(C.vlmFlops(8e9, 0.6e9, 1728, 210, 2, false).vitShare < C.vlmFlops(8e9, 0.6e9, 1728, 210, 2, true).vitShare / 2, 'a frozen encoder costs a third of a trained one');
+
+// ---- Ch 41: pass@k, pass^k and error bars
+near(C.passAtK(16, 8, 1), 0.5, 1e-12, 'pass@1 is c/n'); near(C.passHatK(16, 8, 1), 0.5, 1e-12, 'pass^1 is c/n');
+ok(C.passAtK(16, 10, 8) === 1 && C.passHatK(16, 7, 8) === 0, 'pass@k saturates, pass^k vanishes, at the edges');
+near(C.passAtK(10, 3, 2), 1 - (7 * 6) / (10 * 9), 1e-12, 'unbiased pass@k estimator');
+{
+  const b1 = C.betaPass(0.6, 1.5, 1), b8 = C.betaPass(0.6, 1.5, 8);
+  near(b1.at, 0.6, 1e-12, 'Beta mean is pass@1'); near(b1.hat, 0.6, 1e-12, 'and pass^1');
+  near(b8.at, 0.919, 0.02, 'pass@8 for Beta(0.9, 0.6) matches the chapter');
+  // the chapter's 500-task sample printed pass^8 = 0.265; the population value E[p^8] is lower
+  near(b8.hat, (0.9 / 1.5) * (1.9 / 2.5) * (2.9 / 3.5) * (3.9 / 4.5) * (4.9 / 5.5) * (5.9 / 6.5) * (6.9 / 7.5) * (7.9 / 8.5), 1e-12, 'pass^8 for Beta(0.9, 0.6) is E[p^8]');
+  const se = C.passSE(0.6, 1.5, 16, 500);
+  near(1.96 * se.tasks, 0.029, 0.1, '95 % CI over tasks at n = 16, N = 500');
+  near(C.ncdf(0.019 / C.passSE(0.6, 1.5, 1, 500).paired), 0.79, 0.04, 'one trial ranks a 2-point-better agent right ~79 % of the time');
+  near(C.ncdf(0.019 / C.passSE(0.6, 1.5, 4, 500).paired), 0.94, 0.03, 'four trials: ~94 %');
+}
+
 console.log((n - fails) + '/' + n + ' checks passed');
 process.exit(fails ? 1 : 0);

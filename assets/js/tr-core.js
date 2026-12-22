@@ -626,5 +626,48 @@
     return { sqnr: 10 * Math.log10(xs / es), relErr: Math.sqrt(es / xs) };
   };
 
+  // ------------------------------------------------------------ Ch 40 — visual token budget
+  // patches of patch×patch pixels; merge×merge neighbours folded into one token
+  C.gridTokens = function (h, w, patch, merge) { var s = patch * (merge || 1); return Math.ceil(h / s) * Math.ceil(w / s); };
+  // o: { mode: 'fixed' | 'native' | 'tiles', w, h, patch, merge, fixed (px), tile (px), maxTiles, maxPixels }
+  C.imageTokens = function (o) {
+    var patch = o.patch || 14, merge = o.merge || 1;
+    if (o.mode === 'fixed') return C.gridTokens(o.fixed || 336, o.fixed || 336, patch, merge);
+    if (o.mode === 'tiles') {
+      var tile = o.tile || 448, cols = Math.max(1, Math.round(o.w / tile)), rows = Math.max(1, Math.round(o.h / tile)), mt = o.maxTiles || 12;
+      while (cols * rows > mt) { if (cols >= rows) cols--; else rows--; }
+      return (cols * rows + 1) * C.gridTokens(tile, tile, patch, merge);
+    }
+    var w = o.w, h = o.h;
+    if (o.maxPixels && w * h > o.maxPixels) { var f = Math.sqrt(o.maxPixels / (w * h)); w = Math.floor(w * f); h = Math.floor(h * f); }
+    return C.gridTokens(h, w, patch, merge);
+  };
+  // frames sampled from a video, `tmerge` consecutive frames merged into one
+  C.videoTokens = function (frames, tmerge, perFrame) { return frames > 0 ? Math.ceil(frames / (tmerge || 1)) * perFrame : 0; };
+  // training FLOPs ≈ 6·N per token for the LLM over all tokens; the encoder runs on merge² patches per visual token,
+  // 6·N if it is trained, 2·N (forward only) if frozen
+  C.vlmFlops = function (nLlm, nVit, visTokens, textTokens, merge, vitTrained) {
+    var llm = 6 * nLlm * (visTokens + textTokens), vit = (vitTrained ? 6 : 2) * nVit * visTokens * (merge || 1) * (merge || 1);
+    return { llm: llm, vit: vit, vitShare: vit / (llm + vit) };
+  };
+
+  // ------------------------------------------------------------ Ch 41 — pass@k, pass^k, error bars
+  C.passAtK = function (n, c, k) { if (n - c < k) return 1; var q = 1; for (var i = 0; i < k; i++) q *= (n - c - i) / (n - i); return 1 - q; };
+  C.passHatK = function (n, c, k) { if (c < k) return 0; var q = 1; for (var i = 0; i < k; i++) q *= (c - i) / (n - i); return q; };
+  // tasks with success probability p ~ Beta(mean·conc, (1 − mean)·conc): expected pass@k and pass^k over tasks
+  C.betaPass = function (mean, conc, k) {
+    var a = mean * conc, b = (1 - mean) * conc, any = 1, all = 1;
+    for (var i = 0; i < k; i++) { any *= (b + i) / (a + b + i); all *= (a + i) / (a + b + i); }
+    return { at: 1 - any, hat: all };
+  };
+  // standard errors for pass@1 measured as the mean over N tasks of n trials each
+  C.passSE = function (mean, conc, n, N) {
+    var varP = mean * (1 - mean) / (conc + 1), within = mean * (1 - mean) - varP;
+    return {
+      tasks: Math.sqrt((varP + within / n) / N),          // over which tasks were drawn (the benchmark's own CI)
+      paired: Math.sqrt(2 * within / (n * N))             // two agents on the same tasks: trial noise only
+    };
+  };
+
   return C;
 });
