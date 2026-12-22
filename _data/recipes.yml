@@ -351,3 +351,48 @@
     - "MXFP8 needs scale factors rounded up (towards +∞) to match BF16 in pre-training, per NVIDIA's recipe study."
   src: "Micikevicius et al., 2022 (arXiv:2209.05433); Mishra et al., 2025 (arXiv:2506.08027)"
   url: "https://arxiv.org/abs/2506.08027"
+
+- id: llava15
+  name: "Two-stage VLM training (LLaVA-1.5)"
+  k: c4
+  kind: "Multimodal · VLM"
+  status: "reported"
+  ch: 40_multimodal_training
+  model: "CLIP ViT-L/14 at 336 px + 2-layer MLP projector + Vicuna-v1.5 7 B / 13 B"
+  hw: "1 node of 8×A100, about 1 day (13 B)"
+  hp:
+    - ["visual tokens", "576 per image (24 × 24 patches)"]
+    - ["stage 1 data", "558 K image–caption pairs; projector only"]
+    - ["stage 1", "batch 256, lr 1e-3, 1 epoch"]
+    - ["stage 2 data", "665 K mixed visual-instruction and VQA examples; projector + LLM, encoder frozen"]
+    - ["stage 2", "batch 128, lr 2e-5, 1 epoch"]
+    - ["both stages", "AdamW, cosine decay, warmup ratio 0.03, weight decay 0"]
+    - ["sharding", "DeepSpeed ZeRO-2 (stage 1), ZeRO-3 (stage 2)"]
+  notes:
+    - "The stage-1 lr is lower than the original LLaVA's because of the MLP projector; the recipe uses only public data."
+    - "Modern open VLMs add a long multimodal pre-training stage between these two, with the encoder unfrozen at a lower lr."
+  src: "Liu et al., 2023 (arXiv:2310.03744)"
+  url: "https://arxiv.org/abs/2310.03744"
+
+- id: agentic-rl
+  name: "Multi-turn agentic RL"
+  k: c4
+  kind: "Agents · RL"
+  status: "starting point"
+  ch: 41_agentic_training
+  model: "an instruction model after tool-use and trajectory SFT"
+  hw: "multi-node: trainer pool + inference pool + a container fleet"
+  hp:
+    - ["algorithm", "GRPO over trajectories; token-level loss on model tokens only"]
+    - ["tasks × attempts", "64–256 tasks × 8–16 trajectories per step"]
+    - ["task filter", "keep tasks with pass rate strictly between 0 and 1; refresh as the policy improves"]
+    - ["reward", "binary outcome from the checker; timeouts and crashes score 0"]
+    - ["lr", "1e-6, constant"]
+    - ["clip / KL", "ε_low 0.2, ε_high 0.28; no KL penalty"]
+    - ["budgets", "32–100 turns, 32K–128K context; raise in stages"]
+    - ["rollouts", "asynchronous, staleness ≤ 1–2 policy versions"]
+  notes:
+    - "DeepSWE (reported) evaluated with 64K context and up to 100 environment steps, averaging pass@1 over 16 runs."
+    - "Hide tests until the episode ends, snapshot repositories without future history, and reject diffs that touch tests."
+  src: "Yu et al., 2025 (arXiv:2503.14476); Agentica & Together AI, 2025 (DeepSWE)"
+  url: "https://www.together.ai/blog/deepswe"

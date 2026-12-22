@@ -1,6 +1,6 @@
 ---
 title: "Home"
-description: "How neural networks are actually trained, from one GPU to thousands: the loop, optimizers and schedules, a CNN end to end, mixed precision, memory and speed, DDP, FSDP, tensor, pipeline, context and expert parallelism, the LLM lifecycle from pre-training to RL, and training for deployment — QAT, QAD, FP8/FP4. Edition of December 2026."
+description: "How neural networks are actually trained, from one GPU to thousands: the loop, optimizers and schedules, a CNN end to end, mixed precision, memory and speed, DDP, FSDP, tensor, pipeline, context and expert parallelism, the LLM lifecycle from pre-training to RL, training for deployment — QAT, QAD, FP8/FP4 — and training and evaluating multimodal models and agents. Edition of December 2026."
 website: https://divine-benevolence.github.io/training/
 ---
 
@@ -10,10 +10,10 @@ website: https://divine-benevolence.github.io/training/
 <div class="hh-left">
 <div class="hh-kicker">A field guide to training · <b>edition of December 2026</b></div>
 <h1 class="hh-title">How networks <span class="hl">learn</span><br><span class="thin">— from one GPU to ten thousand</span></h1>
-<p class="hh-dek">The training loop taken apart and put back together: what one step does, why the optimizer and schedule matter, a CNN trained end to end, every way to spread a model across GPUs, the whole LLM lifecycle from pre-training to RL, and how models are trained to survive 8-bit and 4-bit deployment.</p>
+<p class="hh-dek">The training loop taken apart and put back together: what one step does, why the optimizer and schedule matter, a CNN trained end to end, every way to spread a model across GPUs, the whole LLM lifecycle from pre-training to RL, how models are trained to survive 8-bit and 4-bit deployment, and how multimodal models and agents are trained and evaluated.</p>
 <div class="hh-cta"><a class="primary" href="00_the_whole_run.html">Start at step 00 →</a><a href="runbook.html">Open the Runbook</a><a href="labs.html">The Lab Bench</a></div>
 <div class="hh-stats">
-<div class="hh-stat"><b>40</b><span>chapters</span></div>
+<div class="hh-stat"><b>42</b><span>chapters</span></div>
 <div class="hh-stat"><b>{{ site.data.techniques | size }}</b><span>techniques</span></div>
 <div class="hh-stat"><b>{{ site.data.labs | size }}</b><span>live labs</span></div>
 <div class="hh-stat"><b>{{ site.data.recipes | size }}</b><span>recipes</span></div>
@@ -29,7 +29,7 @@ website: https://divine-benevolence.github.io/training/
 <div class="hs">
 <div class="hs-head"><h2 id="three-ways-in">Three ways in</h2><p>read it in order, plan a run, or look something up</p></div>
 <div class="ways">
-<a class="way" href="00_the_whole_run.html"><span class="wk">learn</span><b>Read it as a course</b><span>Forty chapters in six parts, each with algorithm plates you can step through, labs you can drive, executed code and a self-check. The course itself is drawn as a training run below — the dots fill as you read.</span><span class="wgo">Begin with the whole run on one page →</span></a>
+<a class="way" href="00_the_whole_run.html"><span class="wk">learn</span><b>Read it as a course</b><span>Forty-two chapters in seven parts, each with algorithm plates you can step through, labs you can drive, executed code and a self-check. The course itself is drawn as a training run below — the dots fill as you read.</span><span class="wgo">Begin with the whole run on one page →</span></a>
 <a class="way" href="runbook.html"><span class="wk">plan</span><b>Plan a training run</b><span>Recipes with the hyperparameters real runs used, from CIFAR-10 to Llama 3 405B and DeepSeek-V3, plus the memory calculator, the parallelism planner and the compute-optimal planner.</span><span class="wgo">Open the Runbook →</span></a>
 <a class="way" href="techniques.html"><span class="wk">look up</span><b>Find a technique</b><span>{{ site.data.techniques | size }} techniques — optimizers, schedules, precision, parallelism, post-training, QAT and QAD — each with what it does, when to use it, what it costs and its primary source. Press <kbd>/</kbd> to search everything.</span><span class="wgo">Browse the index →</span></a>
 </div>
@@ -45,7 +45,8 @@ website: https://divine-benevolence.github.io/training/
   { first: "/15_collective_communication", last: "/22_checkpointing_and_fault_tolerance", label: "III · many GPUs" },
   { first: "/23_llm_training_lifecycle", last: "/31_distillation_for_llms", label: "IV · LLMs" },
   { first: "/32_quantization_aware_training", last: "/35_sparsity_and_pruning_aware_training", label: "V · deploy" },
-  { first: "/36_hyperparameters_and_reproducibility", last: "/39_frontier", label: "VI · beyond" }
+  { first: "/36_hyperparameters_and_reproducibility", last: "/39_frontier", label: "VI · beyond" },
+  { first: "/40_multimodal_training", last: "/41_agentic_training", label: "VII" }
 ];</script>
 </div>
 

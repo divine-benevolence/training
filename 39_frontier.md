@@ -213,6 +213,6 @@ High-quality human text is finite. Muennighoff et al. (2023) showed that repeati
 
 ---
 
-**That is the whole run.** Go back to the [Contents](./README.md), open the [Runbook](runbook.html) for recipes, or the [Techniques index](techniques.html) to find any method by name.
+**Next:** [Chapter 40 — Training Multimodal Models](40_multimodal_training.md) — Part VII: models that see, and agents that act.
 
 [← Back to Contents](./README.md)

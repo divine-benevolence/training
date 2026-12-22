@@ -6,7 +6,7 @@ permalink: /llms.txt
 
 > {{ site.description }}
 
-A reference for people who train neural networks and for agents that help them. It walks the whole path: what one training step does, how optimizers, schedules, initialisation and batch size interact, a CNN trained end to end on one GPU, mixed precision, memory and speed, every multi-GPU parallelism (DDP, ZeRO/FSDP, tensor/sequence/context, pipeline, expert) and how to compose them, then LLM training from pre-training to SFT, PEFT, preference optimisation, RL for reasoning and distillation, and training for deployment (QAT, QAD, FP8/FP4 training, sparsity). Code blocks with printed output were executed before publishing.
+A reference for people who train neural networks and for agents that help them. It walks the whole path: what one training step does, how optimizers, schedules, initialisation and batch size interact, a CNN trained end to end on one GPU, mixed precision, memory and speed, every multi-GPU parallelism (DDP, ZeRO/FSDP, tensor/sequence/context, pipeline, expert) and how to compose them, then LLM training from pre-training to SFT, PEFT, preference optimisation, RL for reasoning and distillation, training for deployment (QAT, QAD, FP8/FP4 training, sparsity), and how multimodal models (VLMs) and agents are trained and evaluated. Code blocks with printed output were executed before publishing.
 
 ## Machine-readable
 
@@ -15,11 +15,12 @@ A reference for people who train neural networks and for agents that help them. 
 
 ## How to plan a training run (procedure an agent can follow)
 
-1. Name the job: pre-training, continued pre-training, SFT, PEFT, preference optimisation, RL, distillation, QAT/QAD. Chapter 23 maps each to its data, loss and scale.
+1. Name the job: pre-training, continued pre-training, SFT, PEFT, preference optimisation, RL, distillation, QAT/QAD. Chapter 23 maps each to its data, loss and scale; Chapter 40 covers vision–language models and Chapter 41 agents (trajectory SFT, multi-turn RL, agent evaluation).
 2. Estimate memory per GPU before anything else (Chapter 12): weights + gradients + optimizer states (16 bytes/parameter for mixed-precision AdamW) + activations. If it does not fit, apply in order: activation checkpointing, ZeRO/FSDP, tensor/context parallelism, pipeline parallelism (Chapter 21).
 3. Estimate compute: training FLOPs ≈ 6 · parameters · tokens; days = FLOPs / (GPUs · peak · MFU). 35–45 % BF16 MFU is good for dense LLMs (Chapter 13).
 4. Start from a recipe in techniques.json → recipes; change one thing at a time; run a small proxy first (Chapter 36, µP).
 5. Watch loss, gradient norm, learning rate, throughput and (for RL) reward, KL and response length; Chapter 14 maps symptoms to causes.
+6. Evaluate with error bars: several trials per task, a task-level standard error, paired comparisons and a fixed harness (Chapter 41); for VLMs also a blind baseline with the images removed (Chapter 40).
 
 ## Chapters
 {% for item in site.navigation %}{% if item.url != "" and item.url != "/" %}

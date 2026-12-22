@@ -4,7 +4,7 @@ This file is excluded from the site build. Read it before adding or changing a c
 
 ## What the book is
 
-Forty chapters (`00`–`39`) in six parts plus four instrument pages:
+Forty-two chapters (`00`–`41`) in seven parts plus four instrument pages:
 
 | Page | Source | Data |
 |---|---|---|

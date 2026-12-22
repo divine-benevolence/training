@@ -1,6 +1,6 @@
 title: "Training 101 — How Networks Learn"
 short_title: "Training 101"
-description: "How neural networks are actually trained, from one GPU to thousands: the training loop, optimizers and schedules, a CNN end to end, mixed precision, memory and speed, every form of multi-GPU parallelism, the full LLM lifecycle (pre-training, mid-training, SFT, PEFT, preference optimization, RL for reasoning, distillation), and training for deployment — QAT, QAD, FP8/FP4 and sparse training. Interactive labs, step-through algorithms, run code and a recipe book. Edition of December 2026."
+description: "How neural networks are actually trained, from one GPU to thousands: the training loop, optimizers and schedules, a CNN end to end, mixed precision, memory and speed, every form of multi-GPU parallelism, the full LLM lifecycle (pre-training, mid-training, SFT, PEFT, preference optimization, RL for reasoning, distillation), training for deployment — QAT, QAD, FP8/FP4 and sparse training — and how multimodal models and agents are trained and evaluated. Interactive labs, step-through algorithms, run code and a recipe book. Edition of December 2026."
 baseurl: "/training"
 url: "https://divine-benevolence.github.io"
 updated: "December 2026"
@@ -97,6 +97,9 @@ navigation:
   - { title: "Frameworks & the Training Stack", url: "/37_frameworks_and_the_stack", n: "37", ch: true }
   - { title: "Beyond Supervised Learning", url: "/38_beyond_supervised", n: "38", ch: true }
   - { title: "The Frontier & What Comes Next", url: "/39_frontier", n: "39", ch: true }
+  - { title: "VII · Multimodal & Agents", url: "" }
+  - { title: "Training Multimodal Models", url: "/40_multimodal_training", n: "40", ch: true }
+  - { title: "Training & Evaluating Agents", url: "/41_agentic_training", n: "41", ch: true }
   - { title: "Instruments", url: "" }
   - { title: "The Runbook (recipes)", url: "/runbook", n: "R" }
   - { title: "Technique Index", url: "/techniques", n: "T" }

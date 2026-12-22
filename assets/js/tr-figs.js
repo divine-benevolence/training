@@ -99,6 +99,17 @@
       nodes: { x: [6, 88, 126, 52, 'text batch', 'prompts + responses', 'c4'], tch: [150, 18, 180, 52, 'teacher', 'BF16 model, frozen', 'c1'], stu: [150, 158, 180, 52, 'student', 'same model, fake-quant', 'c3'], kl: [380, 88, 170, 52, 'KL(p_T ‖ p_S)', 'per token, T = 1', 'acc'], upd: [590, 158, 140, 52, 'update', 'BF16 master', 'c2'], ser: [590, 18, 140, 52, 'export', 'NVFP4 / INT4', 'c5'] },
       edges: [['x', 'tch'], ['x', 'stu'], ['tch', 'kl'], ['stu', 'kl'], ['kl', 'upd'], ['upd', 'stu', '', { via: [[660, 222], [240, 222]], dash: 1 }], ['upd', 'ser', '', { dash: 1 }]],
       states: [['x'], ['x>tch', 'tch'], ['x>stu', 'stu'], ['tch>kl', 'stu>kl', 'kl'], ['kl>upd', 'upd'], ['upd>stu', 'stu'], ['upd>ser', 'ser']] },
+    // Ch 40 — an encoder + projector VLM; state = training stage, highlighted modules are trained
+    vlm: { w: 740, h: 230, label: 'An encoder + projector vision-language model and what each stage trains',
+      nodes: { img: [10, 20, 110, 52, 'image', 'pixels, any size', 'c4'], vit: [150, 20, 150, 52, 'vision encoder', 'ViT over patches', 'c1'], proj: [330, 20, 150, 52, 'projector', '2×2 merge + MLP', 'c3'], txt: [10, 150, 110, 52, 'text', 'prompt + answer', 'c4'], llm: [330, 150, 170, 52, 'language model', 'decoder', 'c2'], loss: [560, 150, 160, 52, 'loss', 'on text tokens only', 'c5'] },
+      edges: [['img', 'vit'], ['vit', 'proj'], ['proj', 'llm', 'visual tokens', { lp: [458, 116] }], ['txt', 'llm', 'text tokens'], ['llm', 'loss']],
+      notes: [[620, 52, 'highlighted = trained', 'sv-ms'], [620, 70, 'dimmed = frozen', 'sv-ms']],
+      states: [['proj', 'loss', 'proj>llm', 'llm>loss'], ['vit', 'proj', 'llm', 'loss', 'img>vit', 'vit>proj', 'proj>llm', 'txt>llm', 'llm>loss'], ['proj', 'llm', 'loss', 'proj>llm', 'txt>llm', 'llm>loss'], ['llm', 'loss', 'txt>llm', 'llm>loss']] },
+    // Ch 41 — multi-turn agentic RL
+    agentloop: { w: 740, h: 240, label: 'Training loop for multi-turn agentic RL',
+      nodes: { tasks: [10, 90, 110, 52, 'tasks', 'with checkers', 'c4'], pol: [160, 20, 170, 52, 'policy (engine)', 'next model turn', 'c1'], env: [160, 170, 170, 52, 'environments', 'G sandboxes per task', 'c3'], chk: [380, 170, 150, 52, 'checker', 'tests · state · answer', 'c2'], adv: [575, 170, 150, 52, 'advantages', 'within each task', 'c6'], train: [430, 20, 200, 52, 'trainer', 'loss on model tokens only', 'c5'] },
+      edges: [['tasks', 'env'], ['pol', 'env', 'action', { via: [[212, 121]], lp: [182, 125] }], ['env', 'pol', 'observation', { via: [[278, 121]], lp: [322, 125] }], ['env', 'chk', 'final state', { lp: [365, 162] }], ['chk', 'adv'], ['adv', 'train'], ['train', 'pol', 'weight sync']],
+      states: [['tasks', 'tasks>env', 'env'], ['pol', 'pol>env'], ['env', 'env>pol'], ['chk', 'env>chk'], ['adv', 'chk>adv'], ['train', 'adv>train', 'train>pol']] },
     // Ch 18 — Megatron MLP
     tp: { w: 740, h: 230, label: 'Tensor-parallel MLP',
       nodes: { x: [10, 88, 90, 52, 'X', 'replicated', 'c4'], f: [120, 88, 60, 52, 'f', 'identity', 'ink-3'], a1: [210, 18, 140, 52, 'X·A₁', 'GPU 0: columns', 'c1'], a2: [210, 158, 140, 52, 'X·A₂', 'GPU 1: columns', 'c1'], b1: [390, 18, 140, 52, 'GeLU(·)·B₁', 'GPU 0: rows', 'c5'], b2: [390, 158, 140, 52, 'GeLU(·)·B₂', 'GPU 1: rows', 'c5'], g: [570, 88, 70, 52, 'g', 'all-reduce', 'acc'], y: [660, 88, 70, 52, 'Y', '', 'c4'] },

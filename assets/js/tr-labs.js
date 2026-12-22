@@ -43,6 +43,8 @@
     kdtemp: ['Distillation temperature and the direction of KL', 'Left: a teacher’s softened distribution. Right: a one-mode student fitted to a two-mode teacher with forward KL (covers both modes) and reverse KL (picks one).'],
     ste: ['Fake quantization and the straight-through estimator', 'Left: the staircase the forward pass sees, and the identity the STE pretends it is. Right: SQNR against the clipping range.'],
     qad: ['QAD on a toy LM head', 'A 12-way output layer is quantized. The teacher (full precision) and student (quantized) next-token distributions for one hidden state.'],
+    vistok: ['Visual token budget', 'One training sample of a vision-language model: images, video frames and text become one sequence. Patch size 14; the encoder has 0.6 B parameters.'],
+    passk: ['pass@k, pass^k and the error bar', 'A benchmark whose tasks differ in difficulty (per-task success ~ Beta). Expected pass@k and pass^k as k grows, and the uncertainty of one evaluation run.'],
     fp8: ['Scaling granularity for FP8 / FP4', 'A 128×256 activation tensor with a few large outlier channels, quantized with one scale per tensor, per row, per 1×128 tile, per 128×128 block, per 32 (MXFP8) or per 16 (NVFP4).']
   };
   function shell(root, id) {
@@ -786,6 +788,55 @@
       readouts(s.read, [['best scheme', best[0][1].split(' (')[0]], ['its SQNR', best[1].sqnr.toFixed(1) + ' dB', 'good'], ['per-tensor SQNR', res[0][1].sqnr.toFixed(1) + ' dB', res[0][1].sqnr < 10 ? 'warn' : '']]);
     }
     s.note.innerHTML = 'SQNR is signal-to-quantization-noise in dB (higher is better; +6 dB ≈ one more bit). A single scale must cover the largest outlier, crushing every other value toward zero; per-row scales help only if outliers sit in a few rows, but activation outliers live in <b>channels</b> (columns). Small blocks along the row isolate each outlier’s damage — the design of DeepSeek-V3’s 1×128 tiles, MXFP8 and NVFP4. NVFP4’s finer E4M3 scale beats MX’s power-of-two scale at 4 bits.';
+    draw(); REDRAW.push(draw);
+  };
+
+  // ================================================================== Ch 40 — visual token budget
+  REG.vistok = function (root) {
+    var s = shell(root, 'vistok');
+    var mode = toggle(s.ctl, 'front end', [['fixed', 'fixed 336 px'], ['native', 'native'], ['tiles', '448 tiles']], 'native', draw);
+    var mg = toggle(s.ctl, 'merge', [['1', '1×1'], ['2', '2×2']], '2', draw);
+    var enc = toggle(s.ctl, 'encoder', [['train', 'trained'], ['frozen', 'frozen']], 'train', draw);
+    var W = slider(s.ctl, 'image width', { min: 224, max: 3840, step: 16, v: 1344, f: function (v) { return v + ' px'; } }, draw);
+    var H = slider(s.ctl, 'image height', { min: 224, max: 2160, step: 16, v: 1008, f: function (v) { return v + ' px'; } }, draw);
+    var nI = slider(s.ctl, 'images per sample', { min: 0, max: 8, step: 1, v: 1, f: function (v) { return String(v); } }, draw);
+    var nF = slider(s.ctl, 'video frames (448 px, pairs merged)', { min: 0, max: 256, step: 8, v: 0, f: function (v) { return String(v); } }, draw);
+    var nT = slider(s.ctl, 'text tokens', { min: 10, max: 8000, step: 10, v: 210, f: function (v) { return String(v); } }, draw);
+    var nL = toggle(s.ctl, 'LLM', [['1', '1 B'], ['3', '3 B'], ['8', '8 B'], ['32', '32 B'], ['72', '72 B']], '8', draw);
+    function draw() {
+      var merge = +mg.get(), per = C.imageTokens({ mode: mode.get(), w: W.get(), h: H.get(), patch: 14, merge: merge, fixed: 336, tile: 448 });
+      var img = per * nI.get(), vid = C.videoTokens(nF.get(), 2, C.gridTokens(448, 448, 14, merge)), txt = nT.get(), tot = img + vid + txt;
+      var fl = C.vlmFlops(+nL.get() * 1e9, 0.6e9, img + vid, txt, merge, enc.get() === 'train');
+      s.stage.innerHTML = ''; var bars = el('div', 'lab-bars lab-pad', '', s.stage), top = Math.max(tot, 8192);
+      [['image tokens', img, 'c4'], ['video tokens', vid, 'c6'], ['text tokens', txt, 'c2'], ['whole sample', tot, 'acc']].forEach(function (b) {
+        var rw = el('div', 'bar-row', '', bars); el('span', '', b[0], rw); var tr = el('span', 'br-track', '', rw); var i = el('i', '', '', tr);
+        i.style.width = (100 * b[1] / top) + '%'; i.style.background = kcol(b[2]); el('span', 'br-v', Math.round(b[1]).toLocaleString('en-US'), rw);
+      });
+      var fit = tot <= 8192 ? '8K' : tot <= 32768 ? '32K' : tot <= 131072 ? '128K' : 'over 128K';
+      readouts(s.read, [['tokens per image', per.toLocaleString('en-US')], ['visual share of sequence', pct((img + vid) / tot, 0)], ['encoder share of FLOPs', pct(fl.vitShare, 0)], ['training FLOPs / sample', sci(fl.llm + fl.vit)], ['smallest context that fits', fit, tot > 131072 ? 'warn' : '']]);
+    }
+    s.note.innerHTML = 'A ViT makes one feature per 14-pixel patch; merging 2×2 neighbours divides the count by four. Fixed resolution is cheap but unreadable for small text; native resolution follows the pixel count; tiling cuts a large image into 448-px crops plus a thumbnail. Only the text answer carries loss, so a sample that is 90 % visual tokens spends most of its compute on context. A frozen encoder costs only its forward pass.';
+    draw(); REDRAW.push(draw);
+  };
+
+  // ================================================================== Ch 41 — pass@k, pass^k and error bars
+  REG.passk = function (root) {
+    var s = shell(root, 'passk');
+    var mu = slider(s.ctl, 'mean success per attempt', { min: 0.05, max: 0.95, step: 0.01, v: 0.6, f: function (v) { return pct(v, 0); } }, draw);
+    var cc = slider(s.ctl, 'tasks alike ↔ all-or-nothing', { min: 0.3, max: 30, log: true, v: 1.5, f: function (v) { return 'Beta conc. ' + v.toFixed(1); } }, draw);
+    var N = slider(s.ctl, 'tasks in the benchmark', { min: 50, max: 5000, log: true, v: 500, snap: Math.round, f: function (v) { return String(Math.round(v)); } }, draw);
+    var n = slider(s.ctl, 'trials per task', { min: 1, max: 32, step: 1, v: 1, f: function (v) { return String(v); } }, draw);
+    function draw() {
+      var m = mu.get(), c = cc.get(), K = [], at = [], hat = [];
+      for (var k = 1; k <= 64; k = k < 4 ? k + 1 : Math.round(k * 1.25)) { var b = C.betaPass(m, c, k); K.push(k); at.push([k, b.at]); hat.push([k, b.hat]); }
+      s.stage.innerHTML = '';
+      var pl = plot(s.stage, { w: 680, h: 240, x: [1, 64], y: [0, 1], logx: true, xt: [1, 2, 4, 8, 16, 32, 64], xf: function (v) { return String(v); }, yt: [0, 0.25, 0.5, 0.75, 1], yf: function (v) { return pct(v, 0); }, xl: 'k attempts', yl: 'success' });
+      pl.hline(m, 'var(--ink-4)'); pl.line(at, 'var(--c1)', 2.6); pl.line(hat, 'var(--c5)', 2.6);
+      legend(s.stage, [['c1', 'pass@k — any of k succeeds'], ['c5', 'pass^k — all k succeed'], ['ink-4', 'pass@1']]);
+      var se = C.passSE(m, c, n.get(), N.get()), b8 = C.betaPass(m, c, 8);
+      readouts(s.read, [['pass@1 ± 95 % (task sample)', pct(m, 0) + ' ± ' + (196 * se.tasks).toFixed(1) + ' pts'], ['pass@8', pct(b8.at, 0)], ['pass^8', pct(b8.hat, 0), b8.hat < 0.5 * m ? 'warn' : ''], ['gap ranked right 95 % of runs', (164.5 * se.paired).toFixed(1) + ' pts', 164.5 * se.paired > 2 ? 'warn' : 'good']]);
+    }
+    s.note.innerHTML = 'Per-task success p follows a Beta distribution: a small concentration means tasks are mostly always- or never-solved, a large one that every task is equally hard. pass@k (any attempt succeeds) rises with k, pass^k (every attempt succeeds) falls; both start at pass@1. The ± is the uncertainty from which tasks the benchmark happens to contain — more trials shrink it only a little. Comparing two agents on the same tasks cancels task difficulty, so the gap you can resolve depends on trials × tasks.';
     draw(); REDRAW.push(draw);
   };
 

@@ -1,6 +1,6 @@
 ---
 title: "The Lab Bench"
-description: "All the interactive labs in one place: train a network in the browser, race optimizers, design schedules, push signals through depth, find the critical batch size, slide the FP16 window, size memory and MFU, step through ring all-reduce and pipeline schedules, plan N-D parallelism and compute-optimal runs, and explore RoPE, LoRA, DPO, GRPO, distillation, the STE, QAD and FP8/FP4 scaling."
+description: "All the interactive labs in one place: train a network in the browser, race optimizers, design schedules, push signals through depth, find the critical batch size, slide the FP16 window, size memory and MFU, step through ring all-reduce and pipeline schedules, plan N-D parallelism and compute-optimal runs, and explore RoPE, LoRA, DPO, GRPO, distillation, the STE, QAD and FP8/FP4 scaling, visual token budgets and pass@k for agents."
 wide: true
 ---
 
@@ -65,3 +65,9 @@ Every lab runs in your browser from pure functions in `assets/js/tr-core.js`, wh
 <div class="lab" data-lab="qad"></div>
 
 <div class="lab" data-lab="fp8"></div>
+
+## Part VII — multimodal & agents
+
+<div class="lab" data-lab="vistok"></div>
+
+<div class="lab" data-lab="passk"></div>

@@ -12,3 +12,4 @@
 - { id: post,      name: "Post-training & RL",      k: c5 }
 - { id: deploy,    name: "Training for deployment", k: c3 }
 - { id: ssl,       name: "Other paradigms",         k: c6 }
+- { id: mm,        name: "Multimodal & agents",     k: c4 }

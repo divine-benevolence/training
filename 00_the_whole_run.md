@@ -117,6 +117,10 @@ For an LLM, "training" is a pipeline of different training runs, each with its o
 
 A model is trained once and run billions of times, so more and more training is spent preparing for inference. Quantization-aware training (QAT, Chapter 32) inserts the deployed rounding into the forward pass and lets the weights adapt to it; quantization-aware distillation (QAD, Chapter 33) uses the full-precision model as a teacher for its own quantized copy, which works even when the original training data and recipe are unavailable. Low-precision training (Chapter 34) goes the other way — it trains in FP8 or FP4 to make training itself cheaper — and sparsity-aware training (Chapter 35) teaches a model to work with half its weights zero. These are the "esoteric" corners of training that matter most for what ships.
 
+## Models that see and act
+
+Two kinds of model now take much of the post-training effort, and Part VII covers both. A vision–language model is usually a language model taught to read image tokens: a pretrained vision encoder and a small projector feed it, and staged training — align the projector, pre-train on interleaved image–text data, fine-tune, then RL — adds sight without losing language (Chapter 40). An agent is a model trained to act in a loop of tool calls and observations: fine-tuned on good trajectories, then trained with multi-turn RL against environments whose end state a program checks, and evaluated over many trials with error bars, because agents and their environments are noisy (Chapter 41).
+
 ## Where to look
 
 <div class="cards">
@@ -129,7 +133,7 @@ A model is trained once and run billions of times, so more and more training is 
 </div>
 
 <div class="callout practice"><span class="ct">How to use this book</span>
-<p>Read Parts I and II in order if you train models but have never had to debug one. Read Part III when one GPU stops being enough, and Part IV before your first LLM fine-tune. Use <a href="runbook.html">the Runbook</a> when planning a run, <a href="techniques.html">the Technique Index</a> to look something up, and press <kbd>/</kbd> anywhere to search.</p>
+<p>Read Parts I and II in order if you train models but have never had to debug one. Read Part III when one GPU stops being enough, Part IV before your first LLM fine-tune, and Part VII before training a model to see or to act. Use <a href="runbook.html">the Runbook</a> when planning a run, <a href="techniques.html">the Technique Index</a> to look something up, and press <kbd>/</kbd> anywhere to search.</p>
 </div>
 
 ## Key Takeaways
