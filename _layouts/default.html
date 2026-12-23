@@ -196,6 +196,7 @@
     {%- endif %}
 
     <footer class="colophon">
+      {% include feedback.html %}
       <p><strong>{{ site.title }}</strong> · Edition of {{ site.edition }} · <a href="{{ site.repo }}" rel="noopener">GitHub</a> · <a href="{{ '/llms.txt' | relative_url }}">llms.txt</a> · <a href="{{ '/assets/data/techniques.json' | relative_url }}">techniques.json</a> · <a href="https://divine-benevolence.github.io/" rel="noopener">More guides at divine-benevolence.github.io ↗</a></p>
       <p class="colo-type">Set in Newsreader, Bricolage Grotesque &amp; JetBrains Mono. Code blocks with printed output were run before publishing; quoted figures carry a source and a date. Corrections welcome as issues or pull requests.</p>
     </footer>
