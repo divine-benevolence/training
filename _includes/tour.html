@@ -1,0 +1,18 @@
+{%- comment -%} The Big Picture. Text from _data/bigpic.yml, drawing from assets/js/bigpic.js, camera from assets/js/tour.js. {%- endcomment -%}
+<div class="tour" id="tour">
+<div class="tour-stage" aria-hidden="true" data-no-terms></div>
+<div class="tour-cards">
+{%- for s in site.data.bigpic %}
+<section class="stop-card" id="stop-{{ forloop.index }}">
+<p class="stop-n">{{ forloop.index }} of {{ forloop.length }}</p>
+<h2>{{ s.h }}</h2>
+{%- for p in s.p %}
+<p>{{ p }}</p>
+{%- endfor %}
+<p class="stop-go">{% for g in s.go %}<a href="{{ g[1] | prepend: '/' | append: '.html' | relative_url }}">{{ g[0] }}</a> {% endfor %}</p>
+</section>
+{%- endfor %}
+</div>
+</div>
+<script src="{{ '/assets/js/tour.js' | relative_url }}" defer></script>
+<script src="{{ '/assets/js/bigpic.js' | relative_url }}" defer></script>

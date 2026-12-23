@@ -42,6 +42,13 @@ jobs:
       - name: Lab tests
         run: node tools/test_labs.js
 
+      - name: The Big Picture, the sources page and the owner's rules
+        run: |
+          pip install pyyaml
+          node tools/test_bigpic.js
+          python3 tools/build_sources.py --check
+          python3 tools/check_reader.py _site /training
+
   snippets:
     # Re-runs every executable Python block and reports blocks whose printed output no longer matches.
     # Versions are pinned to the ones the outputs were produced with. GitHub's runners do not share

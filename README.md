@@ -11,7 +11,7 @@ website: https://divine-benevolence.github.io/training/
 <div class="hh-kicker">A field guide to training · <b>edition of December 2026</b></div>
 <h1 class="hh-title">How networks <span class="hl">learn</span><br><span class="thin">— from one GPU to ten thousand</span></h1>
 <p class="hh-dek">The training loop taken apart and put back together: what one step does, why the optimizer and schedule matter, a CNN trained end to end, every way to spread a model across GPUs, the whole LLM lifecycle from pre-training to RL, how models are trained to survive 8-bit and 4-bit deployment, and how multimodal models and agents are trained and evaluated.</p>
-<div class="hh-cta"><a class="primary" href="00_the_whole_run.html">Start at step 00 →</a><a href="runbook.html">Open the Runbook</a><a href="labs.html">The Lab Bench</a></div>
+<div class="hh-cta"><a class="primary" href="big_picture.html">See the big picture →</a><a href="00_the_whole_run.html">Start at step 00</a><a href="runbook.html">Open the Runbook</a><a href="labs.html">The Lab Bench</a></div>
 <div class="hh-stats">
 <div class="hh-stat"><b>42</b><span>chapters</span></div>
 <div class="hh-stat"><b>{{ site.data.techniques | size }}</b><span>techniques</span></div>

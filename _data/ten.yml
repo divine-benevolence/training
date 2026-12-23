@@ -1,0 +1,130 @@
+# Each chapter told to a ten-year-old. Shown at the end of the page by _includes/ten.html. Key: file name. a: paragraphs, t: something to try.
+big_picture:
+  a: ["A little machine had to guess letters. It saw a piece of text and had to say which letter comes next. At first it guessed like someone with closed eyes. After every guess it was told how wrong it was, and it turned its thousands of tiny screws a little.", "It did that three thousand times. Nobody told it what a word is. But whoever wants to guess well has to learn words, and so in the end it could write some itself."]
+  t: "Cover a sentence in a book with your hand and uncover it letter by letter. Guess the next one each time. Where is it easy, where hard? This is exactly the game of the machine."
+00_the_whole_run:
+  a: ["If you learn to throw a ball into a bucket, you throw, look where it landed, and change your arm a little. Then you throw again. A computer learns in just the same way, only it throws millions of times.", "The rest of this book is about the same throw. How do you change the arm wisely? How do you throw faster? And what if a thousand friends throw at once?"]
+  t: "Throw a paper ball into a bin twenty times and mark hit or miss. Compare your first five throws with the last five. That is a learning curve."
+01_anatomy_of_a_training_step:
+  a: ["You bake biscuits after your own recipe. You taste: too salty. So you think back: which spoon made it salty? Then you change the recipe a bit, and bake again.", "The computer does the same four things in every step: bake, taste, think back, change. Taste is one single number, and it is called the loss."]
+  t: "Mix a drink from juice and water. Give it a mark from 0 (perfect) to 10 (terrible), change one thing only, and taste again. How many rounds until you get below 2?"
+02_backpropagation_and_autograd:
+  a: ["In a game of whispers the last child says something silly. Who made the mistake? You go back along the row and ask each one: how much did you change?", "The computer keeps a note of everything it calculated. Then it goes back through the notes, from the end to the start, and each number learns how much of the mistake was its own. One walk back is enough for all of them."]
+  t: "Play whispers with five people who also write down what they heard. Afterwards go back from the end. Where did the word change the most?"
+03_loss_functions:
+  a: ["If your teacher only counts spelling mistakes, you will write short and boring stories, because those have few mistakes. You get good at what is counted.", "A computer is stricter still. It gets better at exactly the number you give it, and at nothing else. So choosing that number is one of the most important decisions."]
+  t: "Think of a rule for points when tidying a room. Now find the laziest way to collect many points with it. How would you repair the rule?"
+04_optimizers:
+  a: ["You walk down a hill in thick fog and feel with your foot where it goes down. If you follow every little stone, you zigzag. If you keep some of your swing, you walk smoother.", "Some ways of walking remember the swing. Some take small steps where it is steep and long ones where it is flat. In the end, all of them want to go down to the valley."]
+  t: "Roll a marble and a scrap of paper down a crumpled blanket. Which one gets stuck in every fold, and which one rolls over them? That is what swing does."
+05_learning_rate_schedules:
+  a: ["When you park a bicycle, you start slowly, ride fast on the way, and brake before the wall. If you brake too late, you bump into it. If you never ride fast, you never arrive.", "The computer also takes small steps at first, then big ones, and tiny ones at the end. The tiny ones at the end bring surprisingly much."]
+  t: "Try to put a pencil tip onto a dot with a fast movement, and then with one that gets slower. Which one comes closer?"
+06_initialization_and_normalization:
+  a: ["If you copy a drawing and make it a bit larger each time, after thirty copies it no longer fits on the paper. If you make it a bit smaller, it disappears.", "In a deep network a number passes through many floors. If each floor makes it twice as large, the end is a mess. So you start carefully, and on every floor somebody turns the volume back to normal."]
+  t: "Take the number 10 and multiply it by 1.5 ten times. Then take it times 0.5 ten times. What is left? And what happens with times 1?"
+07_regularization:
+  a: ["Someone learns the answers of the last test by heart: question one is seven, question two is twelve. In the real test there are other questions, and they know nothing.", "Networks like to learn by heart as well. So you make it harder for them: you turn the pictures, cover up parts, and stop in time. Then they have to understand."]
+  t: "Make ten question cards and practise them always in the same order. Then shuffle. Did you know the answers, or only the order?"
+08_batch_size_and_gradient_noise:
+  a: ["If you ask one person where the nice beach is, they may be wrong. If you ask ten, you know better. If you ask a thousand, you know hardly more than with a hundred, but you have asked all day.", "Before each step the computer asks some examples which way to go. A few are not enough, too many are a waste. In between there is a good number."]
+  t: "Toss a coin 4 times, then 20 times, then 50. How far from half heads were you each time? At which point did more tossing hardly help?"
+09_cnn_end_to_end:
+  a: ["A computer should tell frogs from ships. It gets fifty thousand small pictures, looks at them again and again, and each time they are moved a bit or mirrored, so that it does not get bored.", "After a few minutes it is right about ninety-four times out of a hundred. There is no magic in it, only many small things done properly, like in a good cake recipe."]
+  t: "Cut ten pictures of animals into pieces of the size of a stamp. Which piece alone is enough to know the animal? Such pieces are what the computer looks for."
+10_input_pipeline:
+  a: ["The fastest cook is no use if nobody brings the vegetables. Then they stand there and wait.", "A graphics card is such a cook. So helpers wash and chop in advance and put the next bowl ready, before the cook asks for it. If everything goes well, the cook never looks up."]
+  t: "One person builds a tower of blocks, another hands over the blocks from the next room. When does the builder wait? And if there are two carriers?"
+11_mixed_precision:
+  a: ["To measure whether a cupboard fits through the door, whole centimetres are enough. For a clock you need much more exact numbers. If you measured everything as exactly as a clock, you would never finish.", "The computer calculates the big work with short, rough numbers and is fast. But in its book it keeps the exact numbers, because many tiny changes would otherwise simply get lost."]
+  t: "Add 0.4 ten times, but round to a whole number after every step. What do you get? And if you round only at the end?"
+12_memory:
+  a: ["For every toy you own, you also keep its box, its instructions and the receipt. So one toy needs four times the space in your cupboard.", "It is the same when training: for each number the computer keeps three or four companions. And it keeps notes from every floor. If the space runs out, it throws away some notes and works them out again later."]
+  t: "Pack a bag for the weekend, then leave out everything you could get there again. How much smaller did it get, and what does it cost you in trouble?"
+13_speed_and_profiling:
+  a: ["Your way to school takes twenty minutes. If you run faster, it helps little when you wait at the red light for ten minutes. First you have to know where the time goes.", "It is the same with a computer that costs a lot per hour. You measure what it could do and what it does. The difference is mostly waiting."]
+  t: "Stop the time for every part of getting ready in the morning. What takes longest? Is it what you expected?"
+14_debugging_training:
+  a: ["If a cake burns, you smell it. If somebody forgot the baking powder, it just gets a bit flat, and nobody says anything. The quiet mistakes are the nasty ones.", "Computers that learn are the same: they do not cry out, they just learn a bit worse. So first you test small: can it learn four examples by heart? If not, something is broken."]
+  t: "Ask someone to build a mistake into a simple recipe or a building plan. Can you find it by trying each step alone?"
+15_collective_communication:
+  a: ["Eight friends each have a pile of cards, and in the end everyone wants to know the sum of all of them. If everyone runs to one person, there is a queue. If they stand in a circle and pass small piles on, all have work at the same time.", "Graphics cards stand in such a circle. That way it takes hardly longer with a hundred of them than with ten."]
+  t: "Sit in a circle with friends. Each has a number. Find the sum of all once by asking one person, and once by passing round the ring. Count how long people sit and wait."
+16_data_parallelism:
+  a: ["Four friends have the same homework book. Each does a quarter of the sums. Then they compare what they learned, take the middle of it, and all write down the same in their books.", "After that the four books are still the same. That is important, otherwise each would learn something else the next day."]
+  t: "Count the windows of your street with three friends, each one a part. How much faster were you than alone? What took extra time?"
+17_zero_and_fsdp:
+  a: ["If four friends each buy the whole set of twenty heavy books, all have full shelves, and all have the same. If each buys five and lends them out, the shelves are nearly empty.", "But then you always have to fetch a book before you need it, and return it afterwards. Less space, more walking. That is the deal."]
+  t: "Share a big box of pencils with someone, so that nobody has a colour twice. Draw one picture each. How often did you have to swap?"
+18_tensor_sequence_context_parallelism:
+  a: ["A very big picture can be painted by four people at once, each a corner. But at the edges they have to talk all the time, or the lines will not fit.", "If a single layer is too big for one graphics card, it is cut up in this way. The cards have to sit very close together, because they talk after every stroke."]
+  t: "Fold a sheet in four and let four people draw one animal, each on one part. How often must they ask each other? Try it once without talking."
+19_pipeline_parallelism:
+  a: ["In a factory one person puts on the wheels, the next one the doors, the third one paints. At the start the painter has nothing to do, at the end the one with the wheels.", "If only a single car is built, almost all wait. If a hundred come one after another, hardly anybody does. So you cut the work into many small portions."]
+  t: "Butter, top and cut sandwiches with three people in a row. Stop the time for one sandwich and for ten. How long does one take on average in each case?"
+20_expert_parallelism_and_moe:
+  a: ["In a large hospital there are a hundred doctors, but you see only two of them. A person at the entrance sends you to the right ones.", "Some models are built like that. They have many experts, and each word goes to only a few. Difficult is the person at the entrance: if all are sent to the same doctor, there is a long queue, and the others sleep."]
+  t: "Name four friends as experts for animals, sums, music and sport. Ask twenty questions and send each to one of them. Who had too much to do?"
+21_composing_parallelism:
+  a: ["A big orchestra is sorted: those who have to listen closely to each other sit side by side. Those who only play now and then may sit at the back.", "With ten thousand graphics cards it is the same. Who talks a lot sits close together on the fastest cable. Who talks rarely may sit in another room."]
+  t: "Draw a seating plan for a project with twelve people. Who needs to talk most? Do they sit next to each other?"
+22_checkpointing_and_fault_tolerance:
+  a: ["You play a long computer game and never save. Then the power goes off. Everything is gone. Whoever saves too often, on the other hand, only presses the save button.", "With thousands of machines, one breaks every few hours. That is normal. So the machine saves at the right distance, notices when something fails, and goes on from the last point by itself."]
+  t: "Build a house of cards and take a photo now and then. When it falls, rebuild from the last photo. How often is a photo worth it?"
+23_llm_training_lifecycle:
+  a: ["First you learn to read by reading a great deal, no matter what. Later come good books. Then somebody shows you how to answer politely. And in the end you practise with problems that have right answers.", "A language model goes through the same school. The reading takes almost all of the time. The good manners at the end take little, but you notice them the most."]
+  t: "Make a list: what did you learn just by listening, what because someone showed you, and what by trying? Which list is the longest?"
+24_pretraining_at_scale:
+  a: ["Imagine you had to guess the next word on every page of every book in a gigantic library. It would take you thousands of years. Machines share it out and need a few months.", "The rule of the game is simple. Difficult is that nothing goes wrong for months: no cable, no wrong page, no one asleep."]
+  t: "Read a sentence aloud to someone and stop before the last word. Do ten of them. How many did they guess? Did it also need knowledge, not only grammar?"
+25_scaling_laws_and_compute:
+  a: ["If you want to know how high a sunflower gets, you need not wait till autumn. You measure in the first weeks, draw a line and continue it.", "The builders of big models do that. They train ten small ones, draw a line through the results, and read off what a giant one would achieve. That saves a fortune if it does not work out."]
+  t: "Measure how high a tower gets with 5, 10 and 15 books. Say how high it would be with 40. Then check with a ruler and a calculator, not with books."
+26_mid_training_and_long_context:
+  a: ["Before a performance you no longer practise everything, only the difficult and beautiful parts, slowly and carefully.", "At the end of its reading, a model gets the best texts, too. And it learns to keep very long stories in mind, by stretching its ruler for places in the text: where there were ten marks, there are now a hundred."]
+  t: "Take an elastic band with marks and stretch it. The order of the marks stays the same. What got harder to tell apart?"
+27_supervised_fine_tuning:
+  a: ["A child who has read everything still does not know how to be a waiter. You show them: the guest says this, you say that. After a hundred good examples it works.", "The model has read a lot too, but if you ask it something, it may just write more questions. So you show it good conversations. A few excellent ones help more than many poor ones."]
+  t: "Write five questions and perfect answers for someone who should work in your room's lost property office. Give them to a friend. What was missing?"
+28_peft:
+  a: ["You have a heavy, expensive book and want to improve it. You do not have to print it again. You stick little notes in it.", "It is the same with large models. The big part stays as it is, and only small notes learn. For another task you take out these notes and put in others."]
+  t: "Write on small sticky notes what you would change in a recipe, without writing in the book. Make a second set for a guest who eats no nuts."
+29_preference_optimization:
+  a: ["It is hard to write a good joke. It is easy to say which of two is funnier.", "So people are shown two answers and say: this one. From many thousands of such small votes the model learns what is liked. But careful: whoever only wants to please soon says yes to everything."]
+  t: "Draw two versions of a logo and ask five people which they prefer. Change the winner and ask again. Is it better after four rounds, or just different?"
+30_rl_for_reasoning:
+  a: ["You get a riddle and may try eight ways. Two of them are right. You look closely at those two: what did I do there? Do more of that.", "The model learns to think in this way. Nobody shows it the path; a program only says right or wrong. After thousands of riddles it takes more time by itself, and checks its own work."]
+  t: "Find as many ways as you can to make 24 from the numbers 2, 3, 4 and 6. Write down also the failed tries. What do the successful ones have in common?"
+31_distillation_for_llms:
+  a: ["A master does not only say: this is a dog. They say: a dog, but it looks a bit like a wolf, and not at all like a car. From that a pupil learns much more.", "So a small model can learn from a big one, by listening not just to its answer but to all its doubts. It gets nearly as good and is much lighter."]
+  t: "Show someone a drawing of something in between, half cup, half bowl. Do not let them say one word, but share ten points out between several. What do you learn from that?"
+32_quantization_aware_training:
+  a: ["Someone is to play a concert in thick gloves. If they practise without gloves and put them on only for the evening, it sounds bad. If they practise with them, it works.", "The model will later have to calculate with rough, short numbers. So it wears the gloves already in practice, and finds positions for its fingers in which they hardly matter."]
+  t: "Write your name with the other hand or in mittens. Practise it ten times. How much better is the last one than the first?"
+33_quantization_aware_distillation:
+  a: ["A photo becomes blurry when you make it small. To repair it, it is best to compare it with the original, and not with somebody's description of what was on it.", "So the rounded model learns by comparing itself with the unrounded one, word for word. It should not learn anything new, just become itself again."]
+  t: "Copy a drawing with a thick pen. Then correct your copy, once by looking at the original, once by a description only. Which one is closer?"
+34_low_precision_training:
+  a: ["A ruler with only sixteen marks sounds useless. But if you may choose anew each time whether the marks mean millimetres or kilometres, it is quite handy.", "Newest chips calculate with such tiny numbers. The trick is to choose the right scale for each small group. That way they are fast and still exact enough."]
+  t: "Measure a pencil, a table and a room with one strip of paper with ten marks. Say each time what one mark means. How far off are you?"
+35_sparsity_and_pruning_aware_training:
+  a: ["If you prune an apple tree, it carries more apples. But you do not cut everything on one day, and afterwards the tree needs time to grow again.", "In a network most connections do little. You can cut many of them if you go slowly. And it helps only if the holes are where the machine can jump over them."]
+  t: "Take a sentence with twenty words and cross out ten so that it still makes sense. Then write it anew with the remaining ones. Was the second step necessary?"
+36_hyperparameters_and_reproducibility:
+  a: ["If you turn the oven, the sugar and the time all at once and the cake is better, you do not know why. And if you bake the same cake twice, it is never quite the same.", "So you first try the most important knob, in small pans. And before you say that something is better, you bake it more than once."]
+  t: "Fly the same paper plane five times and measure the distance. Then bend one wing and fly it five times. Is the difference larger than the difference between two equal throws?"
+37_frameworks_and_the_stack:
+  a: ["If you want to build a hut, you do not start with making nails. Someone has made nails, someone else hammers, and someone sells whole walls.", "For training too there are boxes in boxes. Whoever takes the biggest box is fast but must build what the box allows. Whoever takes nails can build anything, and needs a long time."]
+  t: "Build something with ready-made parts and the same with paper and glue. What was faster? What could you do only with paper?"
+38_beyond_supervised:
+  a: ["You do not need a teacher for everything. If you cover a part of a picture, you can guess what is under it, and then look. The picture itself is the teacher.", "Computers use this trick a lot. They cover up, shake or blur something, and learn to put it right again. And sometimes a thousand phones learn together without showing each other their photos."]
+  t: "Cover half of a photo and draw the missing half. Compare. What did you know without anyone having told you?"
+39_frontier:
+  a: ["A map of the world was once white at the edges. There it said: nobody has been here yet.", "This chapter is the edge of the map. Computers in different cities learn together. Two finished models are mixed like colours. Some of it will soon be normal, and some will turn out to be a wrong path. Nobody knows yet which."]
+  t: "Write down three things you think computers will be able to do in five years, and one they will not. Put the note into an envelope with a date on it."
+40_multimodal_training:
+  a: ["Someone has read all the books in the world but has never seen anything. Now you give them glasses, and a translator who turns pictures into words.", "You teach only the translator at first, and leave the rest alone. Later all practise together. And you must take care that nobody forgets reading while learning to see."]
+  t: "Describe a picture to someone with ten words only, and let them draw it. Which words helped most? You were the translator."
+41_agentic_training:
+  a: ["Someone can recite the way to the shop. That does not mean they come home with the milk. For that they have to go, look, turn round if the road is closed, and count the money.", "So you do not judge each step but whether the milk is there in the end. And you let them go several times, because being lucky once is not enough."]
+  t: "Hide something and let a friend find it with ten questions. Do it five times. Do not write down how clever the questions were, only how often it worked."

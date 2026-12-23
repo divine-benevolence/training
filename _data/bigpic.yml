@@ -1,0 +1,64 @@
+# The Big Picture: one card per stop. h heading, p paragraphs, go links [label, page]. Drawing: assets/js/bigpic.js, recording: assets/js/run.js.
+- h: "Six minutes of school"
+  p: ["A small language model reads the text of this guide, letter by letter. The curve shows how badly it guesses the next letter. It starts high and sinks for 3,000 steps.", "This really happened, on an ordinary processor. The model has 619,904 numbers; the famous ones have billions. The stages are the same."]
+  go: [["The whole run on one page", 00_the_whole_run]]
+- h: "Before the first lesson"
+  p: ["All its numbers are random. So each of the 49 characters seems equally likely, about 2 % each. A pure guesser has a loss of 3.89, and that is what we measure: 3.88.", "It is the first check of every run. If the first number is very different, something is wrong before anything has begun."]
+  go: [["Loss functions", 03_loss_functions], ["Initialization", 06_initialization_and_normalization]]
+- h: "One step"
+  p: ["Guess. Compare with the real text. Go backwards and find out which number had how much of a share in the mistake. Turn every number a tiny bit. That is all.", "Everything else in this guide exists so that these four boxes run faster, more steadily, or on more machines."]
+  go: [["Anatomy of a training step", 01_anatomy_of_a_training_step], ["The input pipeline", 10_input_pipeline]]
+- h: "Which way is down?"
+  p: ["For each number we need its slope: does the mistake grow or shrink if I turn it up a little? You could try them all, one by one. For 619,904 numbers that would take for ever.", "<strong>Backpropagation</strong> gets all the slopes in one go. Here we checked one of them by hand: both ways give -0.0768."]
+  go: [["Backpropagation and autograd", 02_backpropagation_and_autograd]]
+- h: "How big a step?"
+  p: ["At the start the model knows nothing, and its slopes are wild. So the steps begin tiny and grow for 150 steps. Then they shrink again, slowly, so that it can settle at the end.", "This plan is called a <strong>schedule</strong>, and the size of the step is the <strong>learning rate</strong>. If you may tune only one thing, tune this."]
+  go: [["Learning-rate schedules", 05_learning_rate_schedules], ["Optimizers", 04_optimizers]]
+- h: "Too big, too small"
+  p: ["The same model, three times. With steps that are too big it jumps to and fro and gets stuck at 2.8. With steps that are too small it crawls and is also at 2.8 after 400 steps. Ours is at 1.9.", "Two quite different illnesses, and the same number at the end. That is why you look at the curve and not only at the last value."]
+  go: [["Debugging a training run", 14_debugging_training], ["Hyperparameters", 36_hyperparameters_and_reproducibility]]
+- h: "Many eyes"
+  p: ["In each step it reads 32 pieces of text at once and averages what they say. A quarter of them alone points in a direction that is 14 % off.", "The nice thing: four machines can take a quarter each, and then they average. The result is the same as on one machine. This is <strong>data parallelism</strong>, the simplest way to use many."]
+  go: [["Batch size and noise", 08_batch_size_and_gradient_noise], ["Data parallelism", 16_data_parallelism], ["Collective communication", 15_collective_communication]]
+- h: "What it writes"
+  p: ["After no step: letters thrown on a heap. After 50 it knows the space bar. After 500 there are words like “training”. After 3,000 most words are real, but the sentence says nothing.", "It has never been told what a word is. It found out, because it helps with guessing."]
+  go: [["The training lifecycle of an LLM", 23_llm_training_lifecycle]]
+- h: "The exam"
+  p: ["Some pages were kept back. On these the loss ends at 1.55, on the pages it learns from at 1.21. The gap is what it has learned by heart and not understood.", "Nobody counts the lower number. The one from unread pages decides."]
+  go: [["Regularization and generalization", 07_regularization]]
+- h: "The desk is full"
+  p: ["Each number needs company while learning: its slope, an average of the slopes, and how much they shake. Together 16 bytes. For our model this is 9.9 megabytes, for one with 8 billion numbers 128 gigabytes, before a single text has been read.", "So half of the art is about space: shorter numbers, throwing notes away and working them out again, or dividing them among machines."]
+  go: [["Memory: where the bytes go", 12_memory], ["Mixed precision", 11_mixed_precision], ["ZeRO and FSDP", 17_zero_and_fsdp]]
+- h: "Too big for one machine"
+  p: ["There are three ways to cut a model. Cut every layer, and everybody does a part of each sum. Put the layers in a row, and pass on the work. Or have specialists of whom only a few are asked each time.", "Each cut costs something else: talking, waiting, or uneven work. Large runs combine them."]
+  go: [["Tensor and context parallelism", 18_tensor_sequence_context_parallelism], ["Pipeline parallelism", 19_pipeline_parallelism], ["Experts", 20_expert_parallelism_and_moe]]
+- h: "The plug is pulled"
+  p: ["At step 1,620 we stopped the run on purpose and began again from the copy saved at step 1,500. So 120 steps were done twice. And the numbers were the same, down to the last digit that was written.", "With thousands of machines something breaks every few hours. A run that cannot continue exactly where it was will never be finished."]
+  go: [["Checkpointing and fault tolerance", 22_checkpointing_and_fault_tolerance]]
+- h: "How much must it read?"
+  p: ["A well-known rule of thumb says 20 pieces of text for each number in the model. Our guide has only 0.4 letters for each. So the model read the same text 37 times, and that explains the gap in the exam.", "Whoever plans a large run begins with this sum: how much text, how large a model, how much electricity."]
+  go: [["Scaling laws and compute", 25_scaling_laws_and_compute], ["Pre-training at scale", 24_pretraining_at_scale]]
+- h: "From writing to answering"
+  p: ["If you ask it something, it just goes on writing. So we showed it 110 questions with good answers. After that it answers, in the right form and with a full stop at some point.", "But it is still nonsense, because it knows too little. <strong>Fine-tuning</strong> teaches manners, not knowledge."]
+  go: [["Supervised fine-tuning", 27_supervised_fine_tuning], ["Mid-training", 26_mid_training_and_long_context]]
+- h: "Eight tries and a judge"
+  p: ["Now nobody shows the right answer. The model writes eight answers, a small program gives marks, and what was better than average becomes more likely. The share of real words rises from 76 to 85 %.", "Do the answers make sense now? No. The judge only looked at words. A model learns what is rewarded, not what you had in mind."]
+  go: [["RL for reasoning", 30_rl_for_reasoning], ["Preference optimization", 29_preference_optimization]]
+- h: "Only a slip of paper"
+  p: ["To teach a finished model something small, you need not touch all its numbers. <strong>LoRA</strong> freezes them and learns two narrow strips for each table. Here that would be 25,284 numbers, 4 % of all.", "This makes it possible to adapt a large model on a single graphics card."]
+  go: [["Parameter-efficient fine-tuning", 28_peft]]
+- h: "A good teacher"
+  p: ["The book says only: cat. A teacher says: cat, but it does look a little like a dog, and never like a car. There is much more to learn from that.", "In <strong>distillation</strong> a small model learns from the hesitations of a large one."]
+  go: [["Distillation for LLMs", 31_distillation_for_llms], ["Quantization-aware distillation", 33_quantization_aware_distillation]]
+- h: "A few bits are enough"
+  p: ["The finished model has to be small. So we round its numbers. With 8 bits nothing happens, with 4 almost nothing. With 3 it gets worse, and with 2 it is nearly as clueless as on the first day: 3.54.", "Between “hardly noticeable” and “broken” there is often only one bit."]
+  go: [["Low-precision training", 34_low_precision_training], ["Sparsity and pruning", 35_sparsity_and_pruning_aware_training]]
+- h: "Practising with the thick pen"
+  p: ["If you know that you will have to write with a thick pen, practise with it. We went on training for 300 steps while the numbers were rounded to 3 bits. The loss fell from 1.69 to 1.61.", "This is <strong>quantization-aware training</strong>. It is worth it exactly where simple rounding begins to hurt."]
+  go: [["Quantization-aware training", 32_quantization_aware_training]]
+- h: "Eyes, ears and hands"
+  p: ["Pictures and sound can be turned into pieces as well, and then the same loop learns from them. And if you let the model act on a real computer, the mark comes from the result: does the program run or not?", "Our small model can do none of this. The large ones learn it today, with the same four boxes."]
+  go: [["Multimodal models", 40_multimodal_training], ["Training agents", 41_agentic_training], ["The frontier", 39_frontier]]
+- h: "The whole picture"
+  p: ["Guess, compare, look back, turn a little. Around it are steps of the right size, many machines, copies in case of a crash, an exam, manners, a judge and a rounding.", "If you want to train something yourself, open the Runbook. It has the recipes."]
+  go: [["The Runbook", runbook], ["The lab bench", labs]]

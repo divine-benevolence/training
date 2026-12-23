@@ -1,0 +1,6 @@
+- title: "Software that made this site"
+  items:
+    - { n: "Jekyll and kramdown", by: "Jekyll and kramdown contributors", u: "https://github.com/jekyll/jekyll", w: "build the pages on GitHub Pages" }
+    - { n: "MathJax", by: "MathJax Consortium", u: "https://github.com/mathjax/MathJax", w: "formulas" }
+    - { n: "JetBrains Mono", by: "JetBrains", u: "https://github.com/JetBrains/JetBrainsMono", w: "typeface, SIL Open Font License" }
+    - { n: "Playwright", by: "Microsoft", u: "https://github.com/microsoft/playwright", w: "checks of every page in a browser" }

@@ -1,0 +1,44 @@
+/* The Big Picture: stage, cards and drawing. Shared; each guide maps its own colours to --t-* below this block. */
+.tour { display: grid; grid-template-columns: minmax(0, 1fr) minmax(18rem, 24rem); gap: 0 2.4rem; margin: 2rem 0 0; font-family: var(--t-text); color: var(--t-ink); }
+.tour-stage { position: sticky; top: calc(var(--t-bar) + 1rem); height: calc(100vh - var(--t-bar) - 2rem); background: var(--t-panel); border: 1px solid var(--t-line); border-radius: var(--t-r); overflow: hidden; }
+.tour .world { display: block; width: 100%; height: 100%; max-width: none; min-width: 0; margin: 0; }
+.tour-cards { padding: 10vh 0 36vh; min-width: 0; }
+.stop-card { min-height: 64vh; display: flex; flex-direction: column; justify-content: center; opacity: .3; transition: opacity .35s; scroll-margin: 20vh; }
+.stop-card.on { opacity: 1; }
+.tour .stop-card h2 { margin: 0; padding: 0; border: 0; font: 700 1.5rem/1.2 var(--t-head); color: var(--t-ink); letter-spacing: -.01em; }
+.tour .stop-card h2::before, .tour .stop-card h2::after { content: none; }
+.tour .stop-card p { margin: .75rem 0 0; font-size: 1.02rem; line-height: 1.58; max-width: none; color: var(--t-ink); }
+.tour .stop-card p.stop-n { margin: 0 0 .45rem; font: 500 .8rem var(--t-ui); color: var(--t-soft); }
+.tour .stop-card p.stop-go { font: 500 .88rem/1.7 var(--t-ui); }
+.stop-go a { margin-right: .9rem; }
+.tour-dots { position: absolute; left: 0; right: 0; bottom: .7rem; display: flex; flex-wrap: wrap; justify-content: center; gap: .35rem; }
+.tour-dots i { width: .6rem; height: .6rem; border-radius: 50%; border: 1.5px solid var(--t-soft); background: var(--t-panel); cursor: pointer; }
+.tour-dots .past { background: var(--t-line2); }
+.tour-dots .on { background: var(--t-acc); border-color: var(--t-acc); }
+.world .tx { font-family: var(--t-ui); font-size: 12px; fill: var(--t-ink); stroke: none; }
+.world .sm { font-size: 10.5px; } .world .xs { font-size: 8.5px; } .world .lg { font-size: 17px; } .world .xl { font-size: 26px; } .world .hh { font-family: var(--t-head); }
+.world .b { font-weight: 700; } .world .m { text-anchor: middle; } .world .e { text-anchor: end; } .world .dim { fill: var(--t-soft); } .world .mo { font-family: var(--t-mono); } .world .inv { fill: var(--t-panel); } .world .acc { fill: var(--t-acc); }
+.world .ln { stroke: var(--t-ink2); stroke-width: 1.4; fill: none; } .world .gr { stroke: var(--t-line); stroke-width: 1; fill: none; } .world .ax { stroke: var(--t-soft); stroke-width: 1.2; fill: none; } .world .dash { stroke-dasharray: 4 4; } .world .th2 { stroke-width: 2.6; } .world .hd2 { fill: var(--t-ink2); stroke: none; }
+.world .pn { fill: var(--t-panel); stroke: var(--t-line2); stroke-width: 1; } .world .sk { fill: var(--t-sunk); stroke: var(--t-line2); stroke-width: 1; } .world .fl { fill: var(--t-sunk); } .world .no { fill: none; stroke: var(--t-line2); } .world .fi { fill: var(--t-ink); }
+.world .f1 { fill: var(--t-1); } .world .f2 { fill: var(--t-2); } .world .f3 { fill: var(--t-3); } .world .f4 { fill: var(--t-4); } .world .f5 { fill: var(--t-5); } .world .fa { fill: var(--t-acc); } .world .fs { fill: var(--t-soft); }
+.world .s1 { stroke: var(--t-1); } .world .s2 { stroke: var(--t-2); } .world .s3 { stroke: var(--t-3); } .world .s4 { stroke: var(--t-4); } .world .s5 { stroke: var(--t-5); } .world .sa { stroke: var(--t-acc); } .world .s1, .world .s2, .world .s3, .world .s4, .world .s5, .world .sa { fill: none; stroke-width: 2.2; }
+.world .t1 { fill: color-mix(in oklab, var(--t-1) 18%, var(--t-panel)); stroke: var(--t-1); } .world .t2 { fill: color-mix(in oklab, var(--t-2) 18%, var(--t-panel)); stroke: var(--t-2); } .world .t3 { fill: color-mix(in oklab, var(--t-3) 18%, var(--t-panel)); stroke: var(--t-3); } .world .t4 { fill: color-mix(in oklab, var(--t-4) 18%, var(--t-panel)); stroke: var(--t-4); } .world .t5 { fill: color-mix(in oklab, var(--t-5) 18%, var(--t-panel)); stroke: var(--t-5); } .world .ta { fill: color-mix(in oklab, var(--t-acc) 18%, var(--t-panel)); stroke: var(--t-acc); }
+.world .lz { transition: opacity .5s; } .world.focus .lz { opacity: .28; } .world.focus .lz.lit { opacity: 1; }
+.ten { margin: 3rem 0 2.2rem; padding: 1.3rem 1.5rem 1.4rem; background: var(--t-panel); border: 1px solid var(--t-line2); border-top: .4rem solid var(--t-acc); border-radius: var(--t-r); color: var(--t-ink); }
+.ten h2#ten-h { margin: 0 0 .6rem; padding: 0; border: 0; font: 700 1.3rem/1.25 var(--t-head); color: var(--t-ink); counter-increment: none; }
+.ten h2#ten-h::before { content: none; display: none; }
+.ten p { margin: .7rem 0 0; }
+.ten .ten-t { margin-top: 1rem; padding-top: .85rem; border-top: 1px dashed var(--t-line2); }
+@media (max-width: 900px) {
+  .tour { grid-template-columns: minmax(0, 1fr); }
+  .tour-stage { height: 44vh; top: var(--t-bar); z-index: 4; }
+  .tour-cards { padding: 1.5rem .2rem 30vh; } .stop-card { min-height: 48vh; scroll-margin: 60vh 0 10vh; }
+}
+@media (prefers-reduced-motion: reduce) { .stop-card, .world .lz { transition: none; } }
+@media print { .tour-stage { display: none; } .stop-card { min-height: 0; opacity: 1; margin-bottom: 1.5rem; } }
+
+/* this guide's colours and typefaces */
+:root { --t-bar: var(--bar-h); --t-r: var(--r); --t-text: var(--f-prose); --t-head: var(--f-ui); --t-ui: var(--f-ui); --t-mono: var(--f-mono); --t-ink: var(--ink); --t-ink2: var(--ink-2); --t-soft: var(--ink-3); --t-panel: var(--surface); --t-sunk: var(--sunk); --t-line: var(--rule); --t-line2: var(--rule-2); --t-acc: var(--acc); --t-1: var(--c3); --t-2: var(--c1); --t-3: var(--c4); --t-4: var(--c6); --t-5: var(--c5); }
+.bp-head h1 { margin: 0; font: 700 clamp(2rem, 4vw, 3rem)/1.05 var(--f-ui); letter-spacing: -.025em; } .bp-head p { max-width: 44rem; margin: .8rem 0 0; color: var(--ink-2); }
+.src-dek { color: var(--ink-2); }
+@media (max-width: 900px) { .tour-stage { margin: 0 -1rem; border-width: 0 0 1px; border-radius: 0; } }

@@ -104,12 +104,12 @@
     var bq = h1 && h1.nextElementSibling; while (bq && bq.classList && bq.classList.contains('back-link')) bq = bq.nextElementSibling;
     if (bq && bq.tagName === 'BLOCKQUOTE') bq.classList.add('dek');
     if (TR.chapter) {
-      var secs = $$('h2', content).filter(function (h) { return !/^(Key Takeaways|Check Yourself|References)$/i.test(h.textContent.trim()); });
+      var secs = $$('h2', content).filter(function (h) { return !h.closest('.tour, .ten'); }).filter(function (h) { return !/^(Key Takeaways|Check Yourself|References)$/i.test(h.textContent.trim()); });
       secs.forEach(function (h, i) {
         var no = document.createElement('span'); no.className = 'h-no';
         no.innerHTML = '§' + String(i + 1).padStart(2, '0') + '<i>' + TR.n + '.' + (i + 1) + '</i>'; h.insertBefore(no, h.firstChild);
       });
-      $$('h2', content).forEach(function (h) { if (/^(Key Takeaways|Check Yourself|References)$/i.test(h.textContent.trim())) h.classList.add('h-end'); });
+      $$('h2', content).filter(function (h) { return !h.closest('.tour, .ten'); }).forEach(function (h) { if (/^(Key Takeaways|Check Yourself|References)$/i.test(h.textContent.trim())) h.classList.add('h-end'); });
     }
     $$('h2[id], h3[id]', content).forEach(function (h) { var a = document.createElement('a'); a.className = 'anchor'; a.href = '#' + h.id; a.textContent = '#'; a.setAttribute('aria-label', 'Link to this section'); h.appendChild(a); });
     $$('table', content).forEach(function (t) { if (t.closest('.tbl, .lab')) return; var w = document.createElement('div'); w.className = 'tbl'; t.parentNode.insertBefore(w, t); w.appendChild(t); });

@@ -816,3 +816,8 @@ a.card h4 { color: var(--ink); }
   .prose pre { white-space: pre-wrap; }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+
+/* the hidden copy of a formula for screen readers must not widen the page */
+mjx-assistive-mml { max-width: 1px; }
+.rel-card { min-width: 0; } .rel-u { overflow-wrap: anywhere; }
+.prose :not(pre) > code { overflow-wrap: anywhere; }
