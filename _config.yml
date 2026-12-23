@@ -22,6 +22,7 @@ kramdown:
       line_numbers: false
 
 plugins:
+  - jekyll-sitemap
   - jekyll-relative-links
   - jekyll-readme-index
 
