@@ -103,7 +103,7 @@ MXFP4, 1x32 blocks, 2^k scale        10.7 dB                18%
 NVFP4, 1x16 blocks, E4M3 scale       13.9 dB                10%
 ```
 
-FP8's eight exponent bits of dynamic range (E4M3 spans about 2⁻⁹ to 448) absorb the outliers whatever the granularity: the ordinary channels keep about 31 dB under every scheme. FP4 has almost no dynamic range: scaled per row, the outliers set the scale and 98 % of the ordinary values vanish. Small blocks fix that — most blocks contain no outlier and get their own scale — and **NVFP4** beats MXFP4 twice over: its 16-element blocks are smaller than MX's 32, and its block scales are E4M3 numbers (under one FP32 scale per tensor) rather than powers of two, so each block's maximum lands near 6 instead of anywhere between 3 and 6. Try other outlier sizes and granularities in the lab:
+FP8's four exponent bits (E4M3 spans about 2⁻⁹ to 448, some eighteen powers of two) absorb the outliers whatever the granularity: the ordinary channels keep about 31 dB under every scheme. FP4 has almost no dynamic range: scaled per row, the outliers set the scale and 98 % of the ordinary values vanish. Small blocks fix that — most blocks contain no outlier and get their own scale — and **NVFP4** beats MXFP4 twice over: its 16-element blocks are smaller than MX's 32, and its block scales are E4M3 numbers (under one FP32 scale per tensor) rather than powers of two, so each block's maximum lands near 6 instead of anywhere between 3 and 6. Try other outlier sizes and granularities in the lab:
 
 <div class="lab" data-lab="fp8"></div>
 

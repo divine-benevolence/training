@@ -26,8 +26,8 @@ q-cnnqat:    { name: "Quantization · CNN QAT Recipes",  url: "https://divine-be
 q-fp8:       { name: "Quantization · FP8 & FP4",        url: "https://divine-benevolence.github.io/quantization/29_fp8_and_fp4.html", site: true, about: "FP8 and FP4 formats and their scaling" }
 q-qft:       { name: "Quantization · Fine-Tuning Quantized Models", url: "https://divine-benevolence.github.io/quantization/32_quantized_finetuning.html", site: true, about: "QLoRA and friends from the quantization side" }
 q-handsqat:  { name: "Quantization · Hands-On QAT",     url: "https://divine-benevolence.github.io/quantization/44_handson_qat.html", site: true, about: "QAT from scratch, end to end" }
-mo:          { name: "Model Optimization Atlas",        url: "https://divine-benevolence.github.io/model-optimization/", site: true, about: "99 techniques for smaller, faster, cheaper networks" }
-mo-qat:      { name: "Model Opt · QAT",                 url: "https://divine-benevolence.github.io/model-optimization/10_qat.html", site: true, about: "QAT as one technique among 99" }
+mo:          { name: "Model Optimization Atlas",        url: "https://divine-benevolence.github.io/model-optimization/", site: true, about: "120 techniques for smaller, faster, cheaper networks" }
+mo-qat:      { name: "Model Opt · QAT",                 url: "https://divine-benevolence.github.io/model-optimization/10_qat.html", site: true, about: "QAT as one technique among 120" }
 mo-kd:       { name: "Model Opt · Distillation & QAD",  url: "https://divine-benevolence.github.io/model-optimization/11_distillation.html", site: true, about: "Every distillation family and QAD" }
 mo-lora:     { name: "Model Opt · LoRA & QLoRA",        url: "https://divine-benevolence.github.io/model-optimization/12_lora_peft.html", site: true, about: "Adapters and quantized bases" }
 mo-sparse:   { name: "Model Opt · Sparsity Patterns",   url: "https://divine-benevolence.github.io/model-optimization/13_sparsity.html", site: true, about: "Unstructured, N:M and block sparsity" }
